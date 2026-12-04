@@ -12,6 +12,7 @@ export default defineConfig({
                 popup: 'index.html',
                 library: 'library.html',
                 snapshots: 'snapshots.html',
+                help: 'help.html',
                 // Service worker (ES module worker, may share chunks with the popup).
                 background: 'src/background/recorder.ts'
             },

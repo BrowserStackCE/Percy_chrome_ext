@@ -1,11 +1,11 @@
 {
   "manifest_version": 3,
-  "name": "Percy Local Manager",
+  "name": "Percy Chrome Extension",
   "version": "1.0.0",
-  "description": "Capture browser state (DOM, URL, viewport) and send it to the local Percy Local Manager backend.",
+  "description": "Capture browser snapshots and record workflows for Percy visual testing.",
   "action": {
     "default_popup": "index.html",
-    "default_title": "Percy Local Manager",
+    "default_title": "Percy Chrome Extension",
     "default_icon": "icons/percy-icon.png"
   },
   "background": {

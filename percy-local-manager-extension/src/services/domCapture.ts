@@ -5,10 +5,13 @@ import type { CapturedPageState } from '../types';
  * Keep this function pure and self-contained — it is serialized and injected,
  * it cannot close over anything from the popup's scope.
  */
-function readPageState(): { url: string; dom: string; viewportWidth: number; viewportHeight: number; title: string } {
+export function readPageState(): { url: string; dom: string; viewportWidth: number; viewportHeight: number; title: string } {
+  const doctype = document.doctype
+    ? new XMLSerializer().serializeToString(document.doctype)
+    : '';
   return {
     url: window.location.href,
-    dom: document.documentElement.outerHTML,
+    dom: `${doctype}${document.documentElement.outerHTML}`,
     viewportWidth: window.innerWidth,
     viewportHeight: window.innerHeight,
     title: document.title

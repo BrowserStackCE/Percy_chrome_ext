@@ -31,7 +31,7 @@ export function Popup() {
           <div className="popup__brand-text">
             <span className="popup__title">Percy</span>
             <span className="popup__subtitle">
-              Local Manager
+              Chrome Extension
             </span>
           </div>
         </div>
@@ -115,6 +115,17 @@ export function Popup() {
           disabled={isBackendOffline}
         >
           View Snapshots
+        </button>
+
+        <button
+          className="button button--link button--block"
+          onClick={() =>
+            chrome.tabs.create({
+              url: chrome.runtime.getURL('help.html'),
+            })
+          }
+        >
+          Setup &amp; Troubleshooting
         </button>
       </div>
       )}

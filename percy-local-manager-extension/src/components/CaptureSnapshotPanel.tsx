@@ -16,12 +16,9 @@ export function CaptureSnapshotPanel({
 
   const [showAdvanced, setShowAdvanced] = useState(false);
 
-  const [widths, setWidths] = useState<number[]>([
-    375,
-    1280,
-  ]);
+  const [widths, setWidths] = useState<number[]>([1028, 360]);
 
-  const [minHeight, setMinHeight] = useState(1024);
+  const [minHeight, setMinHeight] = useState(0);
 
   const [enableJavaScript, setEnableJavaScript] = useState(false);
 
@@ -116,7 +113,7 @@ export function CaptureSnapshotPanel({
         <div className="advanced-options">
           <div className="advanced-field">
             <label className="field-label">
-              Widths
+              Widths (empty = active tab width)
             </label>
 
             <div className="width-list">
@@ -145,10 +142,7 @@ export function CaptureSnapshotPanel({
                     onClick={() =>
                       removeWidth(index)
                     }
-                    disabled={
-                      isCapturing ||
-                      widths.length <= 1
-                    }
+                    disabled={isCapturing}
                   >
                     ×
                   </button>
@@ -160,7 +154,7 @@ export function CaptureSnapshotPanel({
               type="button"
               className="button button--link"
               onClick={addWidth}
-              disabled={isCapturing}
+              disabled={isCapturing || widths.length >= 10}
             >
               + Add width
             </button>
@@ -171,7 +165,7 @@ export function CaptureSnapshotPanel({
               className="field-label"
               htmlFor="snapshot-min-height"
             >
-              Minimum height
+              Minimum height (0 = active tab height)
             </label>
 
             <input
@@ -256,7 +250,6 @@ export function CaptureSnapshotPanel({
         disabled={
           disabled ||
           isCapturing ||
-          widths.length === 0 ||
           widths.some((width) => width <= 0)
         }
       >

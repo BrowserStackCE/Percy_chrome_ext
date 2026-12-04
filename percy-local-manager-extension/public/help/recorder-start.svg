@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 420" role="img" aria-labelledby="title description">
+  <title id="title">Start recording a workflow</title>
+  <desc id="description">The Percy Chrome Extension popup is open beside a website. Its Workflow panel has a Record Workflow button to start capturing a user journey.</desc>
+  <rect width="960" height="420" rx="16" fill="#f5f4fa"/>
+  <rect x="28" y="28" width="904" height="364" rx="12" fill="#fff" stroke="#e6e2ef" stroke-width="2"/>
+  <path d="M40 28h880a12 12 0 0 1 12 12v32H28V40a12 12 0 0 1 12-12Z" fill="#15121f"/>
+  <circle cx="52" cy="50" r="5" fill="#f87171"/>
+  <circle cx="70" cy="50" r="5" fill="#f0a63e"/>
+  <circle cx="88" cy="50" r="5" fill="#34d399"/>
+  <rect x="128" y="39" width="500" height="22" rx="6" fill="#423c56"/>
+  <text x="146" y="54" fill="#e6e2ef" font-family="Arial, Helvetica, sans-serif" font-size="12">https://your-site.example/account</text>
+
+  <rect x="52" y="86" width="520" height="280" rx="8" fill="#faf9fd"/>
+  <rect x="52" y="86" width="520" height="44" rx="8" fill="#fff"/>
+  <path d="M52 122h520" stroke="#e6e2ef"/>
+  <circle cx="78" cy="108" r="12" fill="#e6f2ff"/>
+  <text x="101" y="113" fill="#302b40" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="700">Your application under test</text>
+  <rect x="78" y="153" width="205" height="182" rx="7" fill="#e6f2ff"/>
+  <rect x="94" y="170" width="173" height="94" rx="5" fill="#b3d4ff"/>
+  <path d="M94 282h135M94 296h152M94 310h107" stroke="#b6b1c8" stroke-width="6" stroke-linecap="round"/>
+  <text x="313" y="182" fill="#423c56" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="700" letter-spacing="1">START FROM THE PAGE</text>
+  <text x="313" y="211" fill="#302b40" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="700">Open the journey's</text>
+  <text x="313" y="235" fill="#302b40" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="700">starting state</text>
+  <path d="M313 256h212M313 271h185" stroke="#d5d1df" stroke-width="7" stroke-linecap="round"/>
+
+  <rect x="610" y="85" width="294" height="282" rx="10" fill="#fff" stroke="#d5d1df" stroke-width="2"/>
+  <path d="M620 85h274a10 10 0 0 1 10 10v42H610V95a10 10 0 0 1 10-10Z" fill="#15121f"/>
+  <circle cx="634" cy="109" r="11" fill="#007bff"/>
+  <path d="M629 109h10M634 104v10" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+  <text x="654" y="106" fill="#fff" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="700">Percy Chrome Extension</text>
+  <circle cx="852" cy="108" r="6" fill="#34d399"/>
+  <text x="819" y="124" fill="#c9c4d6" font-family="Arial, Helvetica, sans-serif" font-size="8">CONNECTED</text>
+  <text x="632" y="158" fill="#726c87" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" letter-spacing="1">WORKFLOW</text>
+  <rect x="632" y="174" width="250" height="42" rx="7" fill="#007bff"/>
+  <circle cx="653" cy="195" r="7" fill="none" stroke="#fff" stroke-width="1.5"/>
+  <path d="M651 195h4M653 193v4" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>
+  <text x="673" y="199" fill="#fff" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700">Record Workflow</text>
+  <text x="632" y="240" fill="#726c87" font-family="Arial, Helvetica, sans-serif" font-size="10">Replay saved workflows from the</text>
+  <text x="632" y="254" fill="#726c87" font-family="Arial, Helvetica, sans-serif" font-size="10">Snapshots page.</text>
+  <path d="m782 277 16 20 12-11 20 23" fill="none" stroke="#66aaff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="782" cy="277" r="4" fill="#007bff"/>
+  <circle cx="830" cy="309" r="4" fill="#007bff"/>
+  <text x="632" y="335" fill="#0056b3" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700">Click to start on this tab</text>
+</svg>

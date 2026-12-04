@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 940" role="img" aria-labelledby="title description">
+  <title id="title">Create either type of Percy build from the Snapshots page</title>
+  <desc id="description">A mock Snapshots page shows the Snapshot Queue with queued rows and the Finalize Build action, followed below by Recorded Workflows with a saved workflow and Replay / Create Build action. Both build paths are available on this same page.</desc>
+  <rect width="960" height="940" rx="16" fill="#f5f4fa"/>
+  <rect x="28" y="24" width="904" height="892" rx="12" fill="#fff" stroke="#e6e2ef" stroke-width="2"/>
+  <path d="M40 24h880a12 12 0 0 1 12 12v34H28V36a12 12 0 0 1 12-12Z" fill="#15121f"/>
+  <circle cx="52" cy="47" r="5" fill="#f87171"/>
+  <circle cx="70" cy="47" r="5" fill="#f0a63e"/>
+  <circle cx="88" cy="47" r="5" fill="#34d399"/>
+  <rect x="128" y="36" width="500" height="22" rx="6" fill="#423c56"/>
+  <text x="146" y="51" fill="#e6e2ef" font-family="Arial, Helvetica, sans-serif" font-size="12">Percy Chrome Extension · snapshots.html</text>
+
+  <text x="58" y="99" fill="#302b40" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="700">Snapshot Queue</text>
+  <text x="58" y="120" fill="#726c87" font-family="Arial, Helvetica, sans-serif" font-size="11">Review what's captured before you finalize a Percy build.</text>
+  <text x="866" y="99" fill="#0056b3" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="700" text-anchor="end">2</text>
+  <text x="866" y="116" fill="#726c87" font-family="Arial, Helvetica, sans-serif" font-size="8" font-weight="700" text-anchor="end">QUEUED</text>
+
+  <rect x="58" y="140" width="844" height="120" rx="8" fill="#fff" stroke="#e6e2ef"/>
+  <path d="M58 141h844v30H58Z" fill="#eef6ff"/>
+  <text x="76" y="160" fill="#726c87" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="700">NAME</text>
+  <text x="272" y="160" fill="#726c87" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="700">URL</text>
+  <text x="554" y="160" fill="#726c87" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="700">WIDTHS</text>
+  <text x="654" y="160" fill="#726c87" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="700">MIN HEIGHT</text>
+  <text x="745" y="160" fill="#726c87" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="700">OPTIONS</text>
+  <text x="827" y="160" fill="#726c87" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="700">ACTIONS</text>
+  <path d="M58 215h844" stroke="#e6e2ef"/>
+  <text x="76" y="194" fill="#302b40" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700">Product listing</text>
+  <text x="272" y="194" fill="#726c87" font-family="Courier New, monospace" font-size="9">/products</text>
+  <text x="554" y="194" fill="#423c56" font-family="Arial, Helvetica, sans-serif" font-size="9">375, 1280</text>
+  <text x="654" y="194" fill="#423c56" font-family="Arial, Helvetica, sans-serif" font-size="9">1024 px</text>
+  <text x="745" y="194" fill="#0056b3" font-family="Arial, Helvetica, sans-serif" font-size="8" font-weight="700">JS · CSS</text>
+  <rect x="824" y="180" width="58" height="24" rx="5" fill="#eef6ff"/>
+  <text x="837" y="196" fill="#0056b3" font-family="Arial, Helvetica, sans-serif" font-size="8" font-weight="700">Edit</text>
+  <text x="76" y="239" fill="#302b40" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700">Product detail</text>
+  <text x="272" y="239" fill="#726c87" font-family="Courier New, monospace" font-size="9">/products/item</text>
+  <text x="554" y="239" fill="#423c56" font-family="Arial, Helvetica, sans-serif" font-size="9">375, 1280</text>
+  <text x="654" y="239" fill="#423c56" font-family="Arial, Helvetica, sans-serif" font-size="9">1024 px</text>
+  <text x="745" y="239" fill="#0056b3" font-family="Arial, Helvetica, sans-serif" font-size="8" font-weight="700">JS · CSS</text>
+  <rect x="824" y="224" width="58" height="24" rx="5" fill="#eef6ff"/>
+  <text x="837" y="240" fill="#0056b3" font-family="Arial, Helvetica, sans-serif" font-size="8" font-weight="700">Edit</text>
+
+  <rect x="58" y="274" width="844" height="170" rx="8" fill="#fff" stroke="#e6e2ef"/>
+  <rect x="74" y="291" width="98" height="30" rx="5" fill="#fff" stroke="#d5d1df"/>
+  <text x="84" y="310" fill="#423c56" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="700">Clear Snapshots</text>
+  <text x="465" y="298" fill="#423c56" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="700">BUILD BRANCHES</text>
+  <rect x="565" y="283" width="46" height="20" rx="10" fill="#eef6ff" stroke="#e6e2ef"/>
+  <text x="575" y="297" fill="#726c87" font-family="Arial, Helvetica, sans-serif" font-size="8" font-weight="700">Default</text>
+  <text x="465" y="321" fill="#423c56" font-family="Arial, Helvetica, sans-serif" font-size="8" font-weight="700">Branch</text>
+  <rect x="465" y="327" width="420" height="28" rx="5" fill="#fff" stroke="#d5d1df"/>
+  <text x="477" y="345" fill="#8a8599" font-family="Arial, Helvetica, sans-serif" font-size="9">percy-local-manager</text>
+  <text x="465" y="374" fill="#423c56" font-family="Arial, Helvetica, sans-serif" font-size="8" font-weight="700">Target branch</text>
+  <rect x="465" y="380" width="420" height="28" rx="5" fill="#fff" stroke="#d5d1df"/>
+  <text x="477" y="398" fill="#8a8599" font-family="Arial, Helvetica, sans-serif" font-size="9">None (Percy's default)</text>
+  <rect x="751" y="411" width="134" height="26" rx="5" fill="#007bff"/>
+  <text x="769" y="428" fill="#fff" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700">Finalize Build</text>
+
+  <path d="M58 468h844" stroke="#e6e2ef" stroke-width="2"/>
+  <text x="58" y="505" fill="#302b40" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="700">Recorded Workflows</text>
+  <text x="58" y="526" fill="#726c87" font-family="Arial, Helvetica, sans-serif" font-size="11">Replay a saved journey to create a Percy build.</text>
+  <rect x="58" y="542" width="844" height="332" rx="8" fill="#fff" stroke="#e6e2ef"/>
+  <text x="76" y="568" fill="#423c56" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="700">WORKFLOW</text>
+  <rect x="76" y="577" width="360" height="36" rx="5" fill="#fff" stroke="#d5d1df"/>
+  <text x="88" y="599" fill="#423c56" font-family="Arial, Helvetica, sans-serif" font-size="10">Checkout regression (v1, 2 snapshots)</text>
+  <path d="m417 591 5 5 5-5" fill="none" stroke="#726c87" stroke-width="1.5"/>
+  <rect x="76" y="623" width="98" height="27" rx="5" fill="#fff" stroke="#d5d1df"/>
+  <text x="94" y="641" fill="#0056b3" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="700">Edit workflow</text>
+  <text x="76" y="673" fill="#423c56" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="700">BUILD BRANCHES</text>
+  <rect x="176" y="657" width="46" height="20" rx="10" fill="#eef6ff" stroke="#e6e2ef"/>
+  <text x="186" y="671" fill="#726c87" font-family="Arial, Helvetica, sans-serif" font-size="8" font-weight="700">Default</text>
+  <text x="76" y="695" fill="#423c56" font-family="Arial, Helvetica, sans-serif" font-size="8" font-weight="700">Branch</text>
+  <rect x="76" y="701" width="420" height="30" rx="5" fill="#fff" stroke="#d5d1df"/>
+  <text x="88" y="720" fill="#8a8599" font-family="Arial, Helvetica, sans-serif" font-size="9">percy-local-manager</text>
+  <text x="76" y="752" fill="#423c56" font-family="Arial, Helvetica, sans-serif" font-size="8" font-weight="700">Target branch</text>
+  <rect x="76" y="758" width="420" height="30" rx="5" fill="#fff" stroke="#d5d1df"/>
+  <text x="88" y="777" fill="#8a8599" font-family="Arial, Helvetica, sans-serif" font-size="9">None (Percy's default)</text>
+  <rect x="76" y="808" width="210" height="42" rx="6" fill="#007bff"/>
+  <path d="M96 820v17l13-8.5Z" fill="#fff"/>
+  <text x="125" y="834" fill="#fff" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="700">Replay / Create Build</text>
+</svg>

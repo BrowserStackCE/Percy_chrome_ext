@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 440" role="img" aria-labelledby="title description">
+  <title id="title">Stop, review and save a workflow</title>
+  <desc id="description">The floating recorder is stopped and displays its recorded steps, including a named snapshot checkpoint, a workflow name field, and Save Workflow and Discard buttons.</desc>
+  <rect width="960" height="440" rx="16" fill="#f5f4fa"/>
+  <rect x="28" y="28" width="904" height="384" rx="12" fill="#fff" stroke="#e6e2ef" stroke-width="2"/>
+  <path d="M40 28h880a12 12 0 0 1 12 12v32H28V40a12 12 0 0 1 12-12Z" fill="#15121f"/>
+  <circle cx="52" cy="50" r="5" fill="#f87171"/>
+  <circle cx="70" cy="50" r="5" fill="#f0a63e"/>
+  <circle cx="88" cy="50" r="5" fill="#34d399"/>
+  <rect x="128" y="39" width="500" height="22" rx="6" fill="#423c56"/>
+  <text x="146" y="54" fill="#e6e2ef" font-family="Arial, Helvetica, sans-serif" font-size="12">https://your-site.example/checkout</text>
+  <rect x="52" y="86" width="500" height="300" rx="8" fill="#faf9fd"/>
+  <rect x="52" y="86" width="500" height="42" rx="8" fill="#fff"/>
+  <path d="M52 124h500" stroke="#e6e2ef"/>
+  <text x="75" y="112" fill="#302b40" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700">CHECKOUT</text>
+  <rect x="76" y="152" width="200" height="180" rx="7" fill="#e6f2ff"/>
+  <rect x="92" y="169" width="168" height="99" rx="5" fill="#b3d4ff"/>
+  <path d="M92 286h126M92 301h150M92 316h104" stroke="#b6b1c8" stroke-width="6" stroke-linecap="round"/>
+  <text x="308" y="172" fill="#423c56" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="700" letter-spacing="1">RECORDING STOPPED</text>
+  <text x="308" y="201" fill="#302b40" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="700">Review before saving</text>
+  <path d="M308 220h205M308 235h173M308 250h192" stroke="#d5d1df" stroke-width="7" stroke-linecap="round"/>
+  <rect x="308" y="277" width="177" height="34" rx="6" fill="#e3f7ee"/>
+  <path d="m322 293 4 4 8-9" fill="none" stroke="#17976b" stroke-width="2" stroke-linecap="round"/>
+  <text x="343" y="297" fill="#17976b" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700">Checkpoint included</text>
+
+  <rect x="576" y="82" width="330" height="310" rx="10" fill="#fff" stroke="#d5d1df" stroke-width="2"/>
+  <path d="M586 82h310a10 10 0 0 1 10 10v35H576V92a10 10 0 0 1 10-10Z" fill="#5b3ea6"/>
+  <circle cx="599" cy="104" r="5" fill="#bbb"/>
+  <text x="613" y="108" fill="#fff" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="700">Recorded · 5 steps</text>
+  <rect x="594" y="141" width="294" height="28" rx="5" fill="#faf9fd"/>
+  <text x="606" y="159" fill="#423c56" font-family="Arial, Helvetica, sans-serif" font-size="9">1. Click "Email address"</text>
+  <rect x="594" y="174" width="294" height="28" rx="5" fill="#faf9fd"/>
+  <text x="606" y="192" fill="#423c56" font-family="Arial, Helvetica, sans-serif" font-size="9">2. Fill "Email address"</text>
+  <rect x="594" y="207" width="294" height="30" rx="5" fill="#eef6ff"/>
+  <text x="606" y="226" fill="#5b3ea6" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="700">3. Snapshot: Checkout review (wait 4s)</text>
+  <text x="594" y="257" fill="#726c87" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="700">WORKFLOW NAME</text>
+  <rect x="594" y="265" width="294" height="32" rx="5" fill="#fff" stroke="#c4c9d4"/>
+  <text x="606" y="285" fill="#423c56" font-family="Arial, Helvetica, sans-serif" font-size="10">Checkout regression</text>
+  <rect x="594" y="309" width="181" height="36" rx="6" fill="#5b3ea6"/>
+  <text x="619" y="332" fill="#fff" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700">Save Workflow</text>
+  <rect x="783" y="309" width="105" height="36" rx="6" fill="#fff" stroke="#c0392b"/>
+  <text x="810" y="332" fill="#c0392b" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700">Discard</text>
+  <text x="594" y="368" fill="#726c87" font-family="Arial, Helvetica, sans-serif" font-size="9">At least one snapshot checkpoint is required.</text>
+</svg>

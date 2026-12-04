@@ -65,7 +65,7 @@ export function SnapshotsPage() {
             <div className="topbar__brand-text">
               <span className="topbar__title">Percy</span>
               <span className="topbar__subtitle">
-                Local Manager
+                Chrome Extension
               </span>
             </div>
           </div>

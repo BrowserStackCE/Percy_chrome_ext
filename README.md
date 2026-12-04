@@ -1,6 +1,6 @@
-# Percy Local Manager
+# Percy Chrome Extension
 
-A lightweight **Visual Testing Companion** that abstracts Percy server management for Manual QA Engineers. Start the server, use the Chrome extension to capture snapshots or record multi-step workflows, and finalize the build — no terminal knowledge required.
+A lightweight **Visual Testing Companion** for Manual QA Engineers. Start the local backend, use the Percy Chrome Extension to capture snapshots or record multi-step workflows, and finalize the build — without writing application code or test scripts. Initial setup does require Node.js/npm and a one-time platform-specific server command.
 
 ```
 Chrome Extension → HTTP (localhost:4321) → Go Backend → Percy CLI / Playwright → Percy Cloud
@@ -10,7 +10,7 @@ Chrome Extension → HTTP (localhost:4321) → Go Backend → Percy CLI / Playwr
 
 ## Overview
 
-Percy Local Manager consists of three components that work together:
+Percy Chrome Extension works with the local backend and Percy services:
 
 | Component | Technology | Role |
 |---|---|---|
@@ -351,10 +351,28 @@ The recorder captures a multi-step user journey in the browser and replays it he
 
 ---
 
-## Setup Guides
+## End-user Documentation and Downloads
+
+The extension includes a **Setup & Troubleshooting** guide, opened from the popup. It covers backend startup, Percy token setup, manual snapshot capture, workflow recording and replay, and common issues, with screenshots. The guide is implemented in [`HelpPage.tsx`](percy-local-manager-extension/src/help/HelpPage.tsx).
+
+Use the platform-specific instructions for backend installation and operation:
 
 | Platform | Guide |
 |---|---|
 | macOS | [`Distributables/percy-mac/Instructions.md`](Distributables/percy-mac/Instructions.md) |
 | Linux | [`Distributables/percy-linux/Instruction.md`](Distributables/percy-linux/Instruction.md) |
 | Windows | [`Distributables/percy-windows/Instructions.md`](Distributables/percy-windows/Instructions.md) |
+
+### Download packages
+
+Each package includes the prebuilt backend and the unpacked Chrome extension. The backend requires Node.js/npm; Go and project build tools are not required for end users.
+
+| Platform | Download |
+|---|---|
+| Linux | [percy-linux.zip](https://github.com/BrowserStackCE/Percy_chrome_ext/releases/latest/download/percy-linux.zip) |
+| macOS | [percy-mac.zip](https://github.com/BrowserStackCE/Percy_chrome_ext/releases/latest/download/percy-mac.zip) |
+| Windows | [percy-windows.zip](https://github.com/BrowserStackCE/Percy_chrome_ext/releases/latest/download/percy-windows.zip) |
+
+### Demo videos
+
+- [Customer demo](https://zoom.us/clips/share/KXnDSKQHRuK9aJyhg6bUsQ)

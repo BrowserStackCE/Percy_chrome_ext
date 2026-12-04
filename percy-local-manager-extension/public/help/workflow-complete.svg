@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" role="img" aria-labelledby="title description">
+  <title id="title">Monitor a workflow build and open it in Percy</title>
+  <desc id="description">A completed workflow build card on the Snapshots page shows passed steps and uploaded snapshot checkpoints, with controls to open the Percy build or view run logs.</desc>
+  <rect width="960" height="520" rx="16" fill="#f5f4fa"/>
+  <rect x="28" y="24" width="904" height="472" rx="12" fill="#fff" stroke="#e6e2ef" stroke-width="2"/>
+  <path d="M40 24h880a12 12 0 0 1 12 12v34H28V36a12 12 0 0 1 12-12Z" fill="#15121f"/>
+  <circle cx="52" cy="47" r="5" fill="#f87171"/>
+  <circle cx="70" cy="47" r="5" fill="#f0a63e"/>
+  <circle cx="88" cy="47" r="5" fill="#34d399"/>
+  <rect x="128" y="36" width="500" height="22" rx="6" fill="#423c56"/>
+  <text x="146" y="51" fill="#e6e2ef" font-family="Arial, Helvetica, sans-serif" font-size="12">Percy Chrome Extension · Snapshots</text>
+
+  <text x="58" y="104" fill="#302b40" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="700">Recorded Workflows</text>
+  <text x="58" y="123" fill="#726c87" font-family="Arial, Helvetica, sans-serif" font-size="10">Workflow run progress and Percy build links appear here.</text>
+
+  <rect x="58" y="144" width="844" height="326" rx="10" fill="#fff" stroke="#b7ead4" stroke-width="2"/>
+  <text x="80" y="183" fill="#302b40" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="700">Passed</text>
+  <text x="151" y="182" fill="#726c87" font-family="Arial, Helvetica, sans-serif" font-size="11">Checkout regression · v1 · 3/3 steps</text>
+  <rect x="80" y="198" width="800" height="8" rx="4" fill="#e5e1ed"/>
+  <rect x="80" y="198" width="800" height="8" rx="4" fill="#007bff"/>
+
+  <rect x="80" y="222" width="800" height="42" rx="5" fill="#faf9fd" stroke="#e6e2ef"/>
+  <circle cx="101" cy="243" r="9" fill="#e3f7ee"/>
+  <path d="m97 243 3 3 6-7" fill="none" stroke="#17976b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="121" y="247" fill="#423c56" font-family="Arial, Helvetica, sans-serif" font-size="11">step-1 · navigate</text>
+  <text x="828" y="247" fill="#17976b" font-family="Arial, Helvetica, sans-serif" font-size="10">passed</text>
+
+  <rect x="80" y="270" width="800" height="42" rx="5" fill="#faf9fd" stroke="#e6e2ef"/>
+  <circle cx="101" cy="291" r="9" fill="#e3f7ee"/>
+  <path d="m97 291 3 3 6-7" fill="none" stroke="#17976b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="121" y="295" fill="#423c56" font-family="Arial, Helvetica, sans-serif" font-size="11">step-2 · click</text>
+  <text x="828" y="295" fill="#17976b" font-family="Arial, Helvetica, sans-serif" font-size="10">passed</text>
+
+  <rect x="80" y="318" width="800" height="42" rx="5" fill="#faf9fd" stroke="#e6e2ef"/>
+  <circle cx="101" cy="339" r="9" fill="#e3f7ee"/>
+  <path d="m97 339 3 3 6-7" fill="none" stroke="#17976b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="121" y="343" fill="#423c56" font-family="Arial, Helvetica, sans-serif" font-size="11">step-3 · snapshot</text>
+  <text x="818" y="343" fill="#17976b" font-family="Arial, Helvetica, sans-serif" font-size="10">uploaded</text>
+
+  <path d="M80 380h800" stroke="#e6e2ef"/>
+  <rect x="80" y="401" width="166" height="42" rx="6" fill="#fff"/>
+  <path d="M96 413h12v12H96zM99 410h12v12" fill="none" stroke="#007bff" stroke-width="1.5"/>
+  <text x="118" y="427" fill="#0056b3" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="700">Open Percy build →</text>
+  <rect x="258" y="401" width="112" height="42" rx="6" fill="#15121f"/>
+  <text x="283" y="427" fill="#fff" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="700">View logs</text>
+  <rect x="794" y="401" width="86" height="42" rx="6" fill="#15121f"/>
+  <text x="818" y="427" fill="#fff" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="700">Close</text>
+</svg>
