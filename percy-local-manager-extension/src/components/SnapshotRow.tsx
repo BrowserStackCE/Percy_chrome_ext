@@ -5,6 +5,8 @@ interface SnapshotRowProps {
   onDelete?: (id: string) => void;
   onEdit?: (snapshot: Snapshot) => void;
   deleting?: boolean;
+  selected?: boolean;
+  onSelect?: (id: string, selected: boolean) => void;
 }
 
 export function SnapshotRow({
@@ -12,6 +14,8 @@ export function SnapshotRow({
   onDelete,
   onEdit,
   deleting = false,
+  selected = false,
+  onSelect,
 }: SnapshotRowProps) {
   const widths = snapshot.widths.length > 0
     ? snapshot.widths.join(', ')
@@ -24,6 +28,16 @@ export function SnapshotRow({
 
   return (
     <tr className="snapshot-row">
+      {onSelect && snapshot.id && (
+        <td>
+          <input
+            type="checkbox"
+            aria-label={`Select ${snapshot.name}`}
+            checked={selected}
+            onChange={(event) => onSelect(snapshot.id!, event.target.checked)}
+          />
+        </td>
+      )}
       {/* Name */}
       <td className="snapshot-row__name">
         <div className="snapshot-row__name-content">

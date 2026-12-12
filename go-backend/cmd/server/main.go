@@ -51,7 +51,6 @@ func main() {
 		Builds:    buildStore,
 		Percy:     &runs.PercyAdapter{Controller: controller, Client: client},
 		Runtime:   runs.NewRuntimeAdapter(runtimeDir),
-		PercyURL:  "http://localhost:5338",
 		// Workflow runs and snapshot-queue finalize share one Percy process.
 		Busy: buildService.Running,
 	})

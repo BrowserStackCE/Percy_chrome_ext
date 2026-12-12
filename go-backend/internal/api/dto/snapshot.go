@@ -96,10 +96,10 @@ type UpdateSnapshotRequest struct {
 	Name             *string `json:"name,omitempty"`
 	URL              *string `json:"url,omitempty"`
 	DOM              *string `json:"dom,omitempty"`
-	Widths           *[]int `json:"widths,omitempty"`
-	MinHeight        *int   `json:"minHeight,omitempty"`
+	Widths           *[]int  `json:"widths,omitempty"`
+	MinHeight        *int    `json:"minHeight,omitempty"`
 	PercyCSS         *string `json:"percyCSS,omitempty"`
-	EnableJavaScript *bool  `json:"enableJavaScript,omitempty"`
+	EnableJavaScript *bool   `json:"enableJavaScript,omitempty"`
 	Scope            *string `json:"scope,omitempty"`
 }
 

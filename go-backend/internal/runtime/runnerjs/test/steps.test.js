@@ -2,7 +2,6 @@
 // Needs playwright + chromium (installed by the Go PlaywrightInstaller).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import http from 'node:http';
 import { mkdtemp, readFile, readdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -18,20 +17,6 @@ before(async () => {
 after(async () => {
   await fixtures.close();
 });
-
-async function percyStub(status = 200) {
-  const received = [];
-  const server = http.createServer((req, res) => {
-    let body = '';
-    req.on('data', (c) => (body += c));
-    req.on('end', () => {
-      received.push(JSON.parse(body));
-      res.writeHead(status).end('{}');
-    });
-  });
-  await new Promise((r) => server.listen(0, r));
-  return { received, url: `http://127.0.0.1:${server.address().port}`, close: () => server.close() };
-}
 
 // Collect NDJSON events the runner writes to stdout.
 async function capture(fn) {
@@ -76,12 +61,10 @@ const journey = [
 ];
 
 test('replays a journey in order, waits for dynamic content, writes one DOM per checkpoint', async () => {
-  const percy = await percyStub();
   const artifactDir = await mkdtemp(path.join(tmpdir(), 'wf-'));
   const { result, events } = await capture(() =>
-    runWorkflow({ buildId: 'build_t', artifactDir, percyUrl: percy.url, secrets: { pw: 'hunter2-SECRET' }, workflow: wf(journey) }),
+    runWorkflow({ buildId: 'build_t', artifactDir, secrets: { pw: 'hunter2-SECRET' }, workflow: wf(journey) }),
   );
-  percy.close();
 
   assert.equal(result, EXIT.PASSED);
 
@@ -100,18 +83,19 @@ test('replays a journey in order, waits for dynamic content, writes one DOM per 
   // the form really was filled; the secret itself must be scrubbed by value.
   assert.match(dash, /user=alice;pw=\[REDACTED\];agree=true;plan=pro/);
   assert.doesNotMatch(dash, /hunter2-SECRET/);
-  assert.doesNotMatch(JSON.stringify(percy.received), /hunter2-SECRET/);
   const before = await readFile(path.join(artifactDir, 'dom', 'before.html'), 'utf8');
   assert.doesNotMatch(before, /<h2>Dashboard<\/h2>/);
 
-  // Percy received the three checkpoints, by name, in order
-  assert.deepEqual(percy.received.map((r) => r.name), ['Before', 'Dashboard', 'Scrolled']);
-
-  // metadata names the build + workflow version
+  // Metadata carries the snapshot request details for Go to upload after replay.
   const meta = JSON.parse(await readFile(path.join(artifactDir, 'metadata', 'dashboard.json'), 'utf8'));
   assert.equal(meta.buildId, 'build_t');
   assert.equal(meta.workflowVersion, 3);
+  assert.equal(meta.name, 'Dashboard');
+  assert.equal(meta.url, startUrl);
   assert.deepEqual(meta.viewport, { width: 900, height: 600 });
+  assert.deepEqual(meta.options.widths, [900]);
+  assert.equal(meta.options.minHeight, 600);
+  assert.ok(!events.some((e) => e.type === 'checkpointUploaded' || e.type === 'checkpointUploadFailed'));
 
   // the secret never appears in events (they go to Go's logs) or in metadata
   assert.doesNotMatch(JSON.stringify(events), /hunter2-SECRET/);
@@ -130,30 +114,26 @@ test('redactSecrets scrubs by value, longest first, and skips values too short t
 });
 
 test('password input value is redacted from the saved DOM artifact', async () => {
-  const percy = await percyStub();
   const artifactDir = await mkdtemp(path.join(tmpdir(), 'wf-'));
   await capture(() =>
     runWorkflow({
-      buildId: 'build_t', artifactDir, percyUrl: percy.url, secrets: { pw: 'hunter2-SECRET' },
+      buildId: 'build_t', artifactDir, secrets: { pw: 'hunter2-SECRET' },
       workflow: wf([
         { id: 'step_001', type: 'fill', target: { css: '#pw' }, valueRef: 'pw' },
         { id: 'step_002', type: 'snapshot', checkpointId: 'filled', name: 'Filled' },
       ]),
     }),
   );
-  percy.close();
-  // fill() sets the property, not the attribute, so check both the file and what Percy was sent
+  // fill() sets the property, not the attribute, so check the saved artifact.
   const saved = await readFile(path.join(artifactDir, 'dom', 'filled.html'), 'utf8');
   assert.doesNotMatch(saved, /hunter2-SECRET/);
-  assert.doesNotMatch(JSON.stringify(percy.received), /hunter2-SECRET/);
 });
 
 test('run emits value-free log events for each step and the form state at snapshot', async () => {
-  const percy = await percyStub();
   const artifactDir = await mkdtemp(path.join(tmpdir(), 'wf-'));
   const { events } = await capture(() =>
     runWorkflow({
-      buildId: 'build_t', artifactDir, percyUrl: percy.url, secrets: { pw: 'hunter2-SECRET' },
+      buildId: 'build_t', artifactDir, secrets: { pw: 'hunter2-SECRET' },
       workflow: wf([
         { id: 'step_001', type: 'fill', target: { css: '#user' }, value: 'alice' },
         { id: 'step_002', type: 'fill', target: { css: '#pw' }, valueRef: 'pw' },
@@ -161,7 +141,6 @@ test('run emits value-free log events for each step and the form state at snapsh
       ]),
     }),
   );
-  percy.close();
   const logs = events.filter((e) => e.type === 'log').map((e) => e.message);
   assert.ok(logs.some((m) => /step step_001: fill/.test(m)));
   const snap = logs.find((m) => /snapshot "Logged"/.test(m));
@@ -172,11 +151,10 @@ test('run emits value-free log events for each step and the form state at snapsh
 });
 
 test('snapshot DOM carries filled, selected and checked form state (not just attributes)', async () => {
-  const percy = await percyStub();
   const artifactDir = await mkdtemp(path.join(tmpdir(), 'wf-'));
   await capture(() =>
     runWorkflow({
-      buildId: 'build_t', artifactDir, percyUrl: percy.url, secrets: { pw: 'hunter2-SECRET' },
+      buildId: 'build_t', artifactDir, secrets: { pw: 'hunter2-SECRET' },
       workflow: wf([
         { id: 'step_001', type: 'fill', target: { css: '#user' }, value: 'alice' },
         { id: 'step_002', type: 'fill', target: { css: '#pw' }, valueRef: 'pw' },
@@ -186,7 +164,6 @@ test('snapshot DOM carries filled, selected and checked form state (not just att
       ]),
     }),
   );
-  percy.close();
   const saved = await readFile(path.join(artifactDir, 'dom', 'form.html'), 'utf8');
   assert.match(saved, /<input id="user" type="text" value="alice"/);
   assert.match(saved, /<input id="agree" type="checkbox" checked=""/);
@@ -195,7 +172,8 @@ test('snapshot DOM carries filled, selected and checked form state (not just att
   // sensitive fields stay blank
   assert.doesNotMatch(saved, /hunter2-SECRET/);
   assert.doesNotMatch(saved, /<input id="pw" type="password" value=/);
-  assert.match(JSON.stringify(percy.received), /value=\\"alice\\"/);
+  const metadata = JSON.parse(await readFile(path.join(artifactDir, 'metadata', 'form.json'), 'utf8'));
+  assert.equal(metadata.name, 'Form');
 });
 
 test('ambiguous locator fails safely at that step and keeps a debug DOM', async () => {
@@ -232,18 +210,16 @@ test('missing element fails with the locator and tried strategies named', async 
 });
 
 test('a recorded fallback locator rescues a stale primary', async () => {
-  const percy = await percyStub();
   const artifactDir = await mkdtemp(path.join(tmpdir(), 'wf-'));
   const { result } = await capture(() =>
     runWorkflow({
-      buildId: 'build_t', artifactDir, percyUrl: percy.url,
+      buildId: 'build_t', artifactDir,
       workflow: wf([
         { id: 'step_001', type: 'click', target: { role: 'button', name: 'Old label', fallbacks: [{ css: '#signin' }] }, timeoutMs: 600 },
         { id: 'step_002', type: 'waitFor', condition: 'visible', target: { role: 'heading', name: 'Dashboard' }, timeoutMs: 4000 },
       ]),
     }),
   );
-  percy.close();
   assert.equal(result, EXIT.PASSED);
 });
 
@@ -259,19 +235,22 @@ test('missing secret fails the step without echoing any value', async () => {
   assert.match(events.find((e) => e.type === 'stepFinished').message, /secret "pw" was not provided/);
 });
 
-test('percy upload failure keeps the DOM and yields PARTIAL', async () => {
-  const percy = await percyStub(500);
+test('snapshot metadata preserves request options without uploading from the runner', async () => {
   const artifactDir = await mkdtemp(path.join(tmpdir(), 'wf-'));
   const { result, events } = await capture(() =>
     runWorkflow({
-      buildId: 'build_t', artifactDir, percyUrl: percy.url,
+      buildId: 'build_t', artifactDir,
       workflow: wf([{ id: 'step_001', type: 'snapshot', checkpointId: 'only', name: 'Only' }]),
     }),
   );
-  percy.close();
-  assert.equal(result, EXIT.PARTIAL);
-  assert.ok(events.some((e) => e.type === 'checkpointUploadFailed' && e.checkpointId === 'only'));
+  assert.equal(result, EXIT.PASSED);
+  assert.ok(events.some((e) => e.type === 'checkpointCaptured' && e.checkpointId === 'only'));
+  assert.ok(!events.some((e) => e.type === 'checkpointUploaded' || e.type === 'checkpointUploadFailed'));
   assert.ok((await readdir(path.join(artifactDir, 'dom'))).includes('only.html'));
+  const metadata = JSON.parse(await readFile(path.join(artifactDir, 'metadata', 'only.json'), 'utf8'));
+  assert.equal(metadata.name, 'Only');
+  assert.deepEqual(metadata.options.widths, [900]);
+  assert.equal(metadata.options.minHeight, 600);
 });
 
 test('invalid requests are rejected before a browser is launched', async () => {
@@ -299,7 +278,6 @@ test('path-unsafe checkpoint ids cannot write outside the artifact dir', async (
 });
 
 test('snapshot waits waitMs before capture and forwards Percy options', async () => {
-  const percy = await percyStub();
   const artifactDir = await mkdtemp(path.join(tmpdir(), 'wf-'));
   const steps = [
     {
@@ -313,39 +291,36 @@ test('snapshot waits waitMs before capture and forwards Percy options', async ()
   ];
   const t0 = Date.now();
   const { result } = await capture(() =>
-    runWorkflow({ buildId: 'build_o', artifactDir, percyUrl: percy.url, secrets: {}, workflow: wf(steps) }),
+    runWorkflow({ buildId: 'build_o', artifactDir, secrets: {}, workflow: wf(steps) }),
   );
   const elapsed = Date.now() - t0;
-  percy.close();
 
   assert.equal(result, EXIT.PASSED);
   assert.ok(elapsed >= 1200, `expected the intentional wait, took ${elapsed}ms`);
-  const body = percy.received[0];
-  assert.deepEqual(body.widths, [375, 1280]);
-  assert.equal(body.minHeight, 800);
-  assert.equal(body.scope, '#app');
-  assert.equal(body.enableJavaScript, true);
-  assert.equal(body.percyCSS, '.x{display:none}');
+  const metadata = JSON.parse(await readFile(path.join(artifactDir, 'metadata', 'opts.json'), 'utf8'));
+  assert.deepEqual(metadata.options.widths, [375, 1280]);
+  assert.equal(metadata.options.minHeight, 800);
+  assert.equal(metadata.options.scope, '#app');
+  assert.equal(metadata.options.enableJavaScript, true);
+  assert.equal(metadata.options.percyCSS, '.x{display:none}');
 });
 
 test('legacy snapshot without waitMs/options keeps viewport widths and does not wait', async () => {
-  const percy = await percyStub();
   const artifactDir = await mkdtemp(path.join(tmpdir(), 'wf-'));
   const steps = [{ id: 'step_001', type: 'snapshot', checkpointId: 'legacy', name: 'Legacy' }];
   const t0 = Date.now();
   const { result } = await capture(() =>
-    runWorkflow({ buildId: 'build_l', artifactDir, percyUrl: percy.url, secrets: {}, workflow: wf(steps) }),
+    runWorkflow({ buildId: 'build_l', artifactDir, secrets: {}, workflow: wf(steps) }),
   );
   const elapsed = Date.now() - t0;
-  percy.close();
 
   assert.equal(result, EXIT.PASSED);
   assert.ok(elapsed < 1200, `legacy snapshot should not add a wait, took ${elapsed}ms`);
-  const body = percy.received[0];
-  assert.deepEqual(body.widths, [900]);
-  assert.equal(body.minHeight, 600);
-  assert.equal(body.scope, undefined);
-  assert.equal(body.percyCSS, undefined);
+  const metadata = JSON.parse(await readFile(path.join(artifactDir, 'metadata', 'legacy.json'), 'utf8'));
+  assert.deepEqual(metadata.options.widths, [900]);
+  assert.equal(metadata.options.minHeight, 600);
+  assert.equal(metadata.options.scope, undefined);
+  assert.equal(metadata.options.percyCSS, undefined);
 });
 
 // ---- neilson-like real-world behaviours -------------------------------------

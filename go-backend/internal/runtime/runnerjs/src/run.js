@@ -1,7 +1,7 @@
 import { chromium } from 'playwright';
 import { emit } from './events.js';
 import { serializeDom, saveCheckpoint, saveFailureDom, describeFormState } from './capture.js';
-import { postSnapshot } from './percy.js';
+import { DEFAULT_SNAPSHOT_WIDTHS } from './snapshotConstants.js';
 import { executors, navigate, stepLabel } from './steps.js';
 import { blockNoise, detectPageProfile, stabilizePage } from './stabilize.js';
 
@@ -24,8 +24,8 @@ function validate(req) {
   return null;
 }
 
-async function doSnapshot(page, step, req, state) {
-  const { buildId, artifactDir, percyUrl, workflow } = req;
+async function doSnapshot(page, step, req) {
+  const { buildId, artifactDir, workflow } = req;
   // Intentional wait so late content settles before the DOM is captured.
   if (step.waitMs > 0) await page.waitForTimeout(step.waitMs);
   if (workflow.settings?.stabilize) await stabilizePage(page);
@@ -36,6 +36,13 @@ async function doSnapshot(page, step, req, state) {
     type: 'log',
     message: `snapshot "${step.name}" at ${page.url()}: ${form.length} form control(s)${form.length ? ' - ' + form.join('; ') : ''}`,
   });
+  const options = {
+    widths: step.options?.widths?.length ? step.options.widths : [...DEFAULT_SNAPSHOT_WIDTHS],
+    minHeight: step.options?.minHeight || workflow.settings?.viewport?.height,
+    scope: step.options?.scope,
+    enableJavaScript: step.options?.enableJavaScript,
+    percyCSS: step.options?.percyCSS,
+  };
   const paths = await saveCheckpoint(
     page,
     {
@@ -44,34 +51,12 @@ async function doSnapshot(page, step, req, state) {
       buildId,
       workflowVersion: workflow.version,
       viewport: workflow.settings?.viewport,
+      name: step.name,
+      options,
     },
     dom,
   );
   emit({ type: 'checkpointCaptured', checkpointId: step.checkpointId, ...paths });
-
-  if (!percyUrl) return;
-  // DOM capture and Percy upload are separate: a failed upload keeps the DOM
-  // artifact and downgrades the build to "partial".
-  try {
-    await postSnapshot(percyUrl, {
-      name: step.name,
-      url: page.url(),
-      dom,
-      widths: step.options?.widths?.length
-        ? step.options.widths
-        : workflow.settings?.viewport
-          ? [workflow.settings.viewport.width]
-          : undefined,
-      minHeight: step.options?.minHeight || workflow.settings?.viewport?.height,
-      scope: step.options?.scope,
-      enableJavaScript: step.options?.enableJavaScript,
-      percyCSS: step.options?.percyCSS,
-    });
-    emit({ type: 'checkpointUploaded', checkpointId: step.checkpointId });
-  } catch (e) {
-    state.uploadFailed++;
-    emit({ type: 'checkpointUploadFailed', checkpointId: step.checkpointId, message: e.message });
-  }
 }
 
 export async function runWorkflow(req) {
@@ -83,8 +68,6 @@ export async function runWorkflow(req) {
   const { workflow, secrets } = req;
   const settings = workflow.settings ?? {};
   const viewport = settings.viewport ?? { width: 1280, height: 800 };
-  const state = { uploadFailed: 0 };
-
   const browser = await chromium.launch();
   let failed = false;
   try {
@@ -124,7 +107,7 @@ export async function runWorkflow(req) {
       const t0 = Date.now();
       try {
         if (step.type === 'snapshot') {
-          await doSnapshot(page, step, req, state);
+          await doSnapshot(page, step, req);
         } else {
           await executors[step.type](page, step, ctx);
         }
@@ -153,5 +136,5 @@ export async function runWorkflow(req) {
     await browser.close();
   }
   if (failed) return EXIT.FAILED;
-  return state.uploadFailed ? EXIT.PARTIAL : EXIT.PASSED;
+  return EXIT.PASSED;
 }

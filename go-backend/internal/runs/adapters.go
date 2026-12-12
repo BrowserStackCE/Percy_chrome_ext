@@ -55,6 +55,9 @@ func (p *PercyAdapter) EnsureReady() error { return p.Controller.EnsureReady() }
 func (p *PercyAdapter) Start(t string, opts percy.Options) error {
 	return p.Controller.Start(t, opts)
 }
+func (p *PercyAdapter) Snapshot(input percy.SnapshotInput) error {
+	return p.Client.Snapshot(input)
+}
 func (p *PercyAdapter) Stop() error { return p.Controller.Stop() }
 func (p *PercyAdapter) BuildInfo() (string, string, error) {
 	h, err := p.Client.Health()

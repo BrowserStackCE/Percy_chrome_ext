@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Snapshot } from '../types';
 import { updateSnapshot } from '../services/backendApi';
+import { SNAPSHOT_LIMITS } from '../../../go-backend/internal/runtime/runnerjs/src/snapshotConstants.js';
 
 interface EditSnapshotPanelProps {
   snapshot: Snapshot;
@@ -40,20 +41,34 @@ export function EditSnapshotPanel({
       return;
     }
 
-    const parsedWidths = widths
-      .split(',')
-      .map((width) => Number(width.trim()))
-      .filter((width) => Number.isFinite(width) && width > 0);
+    const widthValues = widths.split(',').map((width) => width.trim());
+    const parsedWidths = widthValues.map(Number);
 
-    if (parsedWidths.length === 0) {
-      setError('At least one valid width is required.');
+    if (
+      parsedWidths.length === 0 ||
+      parsedWidths.length > SNAPSHOT_LIMITS.maxWidths ||
+      parsedWidths.some((width) => !Number.isInteger(width) || width < 1 || width > SNAPSHOT_LIMITS.maxWidth)
+    ) {
+      setError(`Enter 1-${SNAPSHOT_LIMITS.maxWidths} whole-number widths from 1 to ${SNAPSHOT_LIMITS.maxWidth}.`);
       return;
     }
 
     const parsedMinHeight = Number(minHeight);
 
-    if (!Number.isFinite(parsedMinHeight) || parsedMinHeight < 0) {
-      setError('Minimum height must be a valid number.');
+    if (
+      !Number.isInteger(parsedMinHeight) ||
+      parsedMinHeight < 0 ||
+      parsedMinHeight > SNAPSHOT_LIMITS.maxMinHeight
+    ) {
+      setError(`Minimum height must be a whole number from 0 to ${SNAPSHOT_LIMITS.maxMinHeight}.`);
+      return;
+    }
+    if (scope.length > SNAPSHOT_LIMITS.maxScopeLength) {
+      setError(`Scope must be ${SNAPSHOT_LIMITS.maxScopeLength} characters or fewer.`);
+      return;
+    }
+    if (percyCSS.length > SNAPSHOT_LIMITS.maxCssLength) {
+      setError(`Percy CSS must be ${SNAPSHOT_LIMITS.maxCssLength} characters or fewer.`);
       return;
     }
 
@@ -155,7 +170,7 @@ export function EditSnapshotPanel({
             type="text"
             value={widths}
             onChange={(event) => setWidths(event.target.value)}
-            placeholder="375, 768, 1280"
+            placeholder="1028, 360"
             disabled={saving}
           />
 
@@ -176,6 +191,7 @@ export function EditSnapshotPanel({
             className="input"
             type="number"
             min="0"
+            max={SNAPSHOT_LIMITS.maxMinHeight}
             value={minHeight}
             onChange={(event) => setMinHeight(event.target.value)}
             disabled={saving}
@@ -199,6 +215,7 @@ export function EditSnapshotPanel({
             type="text"
             value={scope}
             onChange={(event) => setScope(event.target.value)}
+            maxLength={SNAPSHOT_LIMITS.maxScopeLength}
             placeholder=".main-content"
             disabled={saving}
           />
@@ -220,6 +237,7 @@ export function EditSnapshotPanel({
             className="input snapshot-edit-panel__textarea"
             value={percyCSS}
             onChange={(event) => setPercyCSS(event.target.value)}
+            maxLength={SNAPSHOT_LIMITS.maxCssLength}
             placeholder={`body {
   background: white;
 }`}

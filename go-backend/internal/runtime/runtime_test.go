@@ -32,7 +32,7 @@ func TestExtractRunnerWritesEntry(t *testing.T) {
 	if err := d.ExtractRunner(); err != nil {
 		t.Fatal(err)
 	}
-	for _, f := range []string{"index.js", "src/run.js", "src/capture.js", "src/percy.js", "src/events.js"} {
+	for _, f := range []string{"index.js", "src/run.js", "src/capture.js", "src/events.js", "src/domSerializer.js", "src/snapshotConstants.js"} {
 		if _, err := os.Stat(filepath.Join(d.Playwright(), "runner", f)); err != nil {
 			t.Fatalf("missing %s: %v", f, err)
 		}
