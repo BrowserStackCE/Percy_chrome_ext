@@ -111,7 +111,7 @@ for index in "${!STEP_LABELS[@]}"; do
 done
 
 if [[ "$FAILED" -ne 0 ]]; then
-  printf '\nRELEASE NOT READY: a mandatory check failed. No release or Git operation was performed.\n' >&2
+  printf '\nRELEASE NOT READY: a mandatory check failed. No publishing, tag, branch, or push operation was performed.\n' >&2
   exit 1
 fi
 

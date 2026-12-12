@@ -1,9 +1,9 @@
 package service
 
 import (
-	"time"
 	"errors"
 	"github.com/google/uuid"
+	"time"
 
 	"github.com/jostan30/Percy_chrome_ext/go-backend/internal/snapshot"
 )
@@ -18,14 +18,14 @@ func NewSnapshotService(store snapshot.Store) *SnapshotService {
 	}
 }
 
-func (s *SnapshotService) Create(snapshot snapshot.Snapshot) (snapshot.Snapshot ,error) {
+func (s *SnapshotService) Create(snapshot snapshot.Snapshot) (snapshot.Snapshot, error) {
 
 	snapshot.ID = uuid.NewString()
 	snapshot.CreatedAt = time.Now().UTC()
 
 	s.store.Add(snapshot)
 
-	return snapshot ,nil
+	return snapshot, nil
 }
 
 func (s *SnapshotService) List() []snapshot.Snapshot {

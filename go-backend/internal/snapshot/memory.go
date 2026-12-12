@@ -11,7 +11,7 @@ func NewMemoryStore() *MemoryStore {
 }
 
 func (m *MemoryStore) Add(snapshot Snapshot) {
-	m.snapshots =append(m.snapshots ,snapshot)
+	m.snapshots = append(m.snapshots, snapshot)
 }
 
 func (m *MemoryStore) All() []Snapshot {

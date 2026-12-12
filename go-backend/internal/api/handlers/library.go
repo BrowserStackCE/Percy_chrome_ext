@@ -35,7 +35,7 @@ func (h *LibraryHandler) SetToken(
 	}
 
 	if err := h.app.LibraryService.SetToken(req.Token); err != nil {
-		http.Error(w, err.Error() ,http.StatusInternalServerError)
+		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 
@@ -48,7 +48,7 @@ func (h *LibraryHandler) SetToken(
 	)
 }
 
-func(h *LibraryHandler) Search(w http.ResponseWriter ,r *http.Request) {
+func (h *LibraryHandler) Search(w http.ResponseWriter, r *http.Request) {
 	query := r.URL.Query().Get("q")
 
 	results := h.app.LibraryService.Search(query)
