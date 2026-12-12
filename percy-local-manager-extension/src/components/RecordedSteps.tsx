@@ -6,6 +6,9 @@ interface RecordedStepsProps {
   steps: WorkflowStep[];
   editable: boolean;
   onChange: (steps: WorkflowStep[]) => void;
+  selectable?: boolean;
+  selectedSnapshotIds?: string[];
+  onToggleSnapshotSelection?: (id: string, selected: boolean) => void;
 }
 
 export function describeTarget(target?: Target): string {
@@ -49,7 +52,14 @@ export function describeStep(step: WorkflowStep): string {
   }
 }
 
-export function RecordedSteps({ steps, editable, onChange }: RecordedStepsProps) {
+export function RecordedSteps({
+  steps,
+  editable,
+  onChange,
+  selectable = false,
+  selectedSnapshotIds = [],
+  onToggleSnapshotSelection,
+}: RecordedStepsProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [confirmId, setConfirmId] = useState<string | null>(null);
 
@@ -79,6 +89,17 @@ export function RecordedSteps({ steps, editable, onChange }: RecordedStepsProps)
     <ol className="recorded-steps" aria-label="Recorded steps">
       {steps.map((step, index) => (
         <li key={step.id} className="recorded-step">
+          {selectable && step.type === 'snapshot' && (
+            <label className="recorded-step__select">
+              <input
+                type="checkbox"
+                aria-label={`Select checkpoint ${step.name ?? step.checkpointId ?? index + 1}`}
+                checked={selectedSnapshotIds.includes(step.id)}
+                onChange={(event) => onToggleSnapshotSelection?.(step.id, event.target.checked)}
+              />
+              <span>Select</span>
+            </label>
+          )}
           {editingId === step.id ? (
             <EditStepPanel
               step={step}

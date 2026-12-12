@@ -26,3 +26,29 @@ type SnapshotRequest struct {
 	PercyCSS string `json:"percyCSS,omitempty"`
 	Scope    string `json:"scope,omitempty"`
 }
+
+// SnapshotInput is the common in-process representation of a captured page.
+// Request normalizes it to the payload expected by the Percy CLI.
+type SnapshotInput struct {
+	Name             string
+	URL              string
+	DOM              string
+	Widths           []int
+	MinHeight        int
+	EnableJavaScript bool
+	PercyCSS         string
+	Scope            string
+}
+
+func (s SnapshotInput) Request() SnapshotRequest {
+	return SnapshotRequest{
+		Name:             s.Name,
+		URL:              s.URL,
+		DomSnapshot:      s.DOM,
+		Widths:           s.Widths,
+		MinHeight:        s.MinHeight,
+		EnableJavaScript: s.EnableJavaScript,
+		PercyCSS:         s.PercyCSS,
+		Scope:            s.Scope,
+	}
+}

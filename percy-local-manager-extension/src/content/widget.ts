@@ -5,7 +5,12 @@
  * is only a view plus message senders. Plain DOM (no React) to keep the content
  * script a single small bundle.
  */
-import type { RecordingState, SnapshotStepOptions, Target, WorkflowStep } from '../types/workflow';
+import { DEFAULT_SNAPSHOT_WAIT_MS, type RecordingState, type SnapshotStepOptions, type Target, type WorkflowStep } from '../types/workflow';
+import {
+  DEFAULT_ADDITIONAL_SNAPSHOT_WIDTH,
+  DEFAULT_SNAPSHOT_WIDTHS,
+  SNAPSHOT_LIMITS,
+} from '../../../go-backend/internal/runtime/runnerjs/src/snapshotConstants.js';
 
 const POS_KEY = 'recorderWidgetPos';
 
@@ -77,6 +82,8 @@ button.ic.stop { border-color: #c0392b; color: #c0392b; }
 button.danger-solid { background: #d6403a; border-color: #d6403a; color: #fff; }
 .modal input[type=text], .modal input[type=number], .modal textarea { padding: 9px 12px; border-color: #e6e2ef; background: #f5f4fa; }
 .modal input:focus, .modal textarea:focus { outline: none; border-color: #8567ff; background: #fff; box-shadow: 0 0 0 3px #eee8ff; }
+.checkpoint-select { display: inline-flex; align-items: center; gap: 3px; margin-right: 5px; font-size: 11px; font-weight: 400; }
+.checkpoint-select input { flex: none; }
 `;
 
 let host: HTMLElement | null = null;
@@ -99,9 +106,9 @@ interface SnapDraft {
   percyCSS: string;
 }
 const freshDraft = (): SnapDraft => ({
-  waitSeconds: '4',
+  waitSeconds: String(DEFAULT_SNAPSHOT_WAIT_MS / 1000),
   // Same defaults as the popup's Capture panel.
-  widths: ['375', '1280'],
+  widths: DEFAULT_SNAPSHOT_WIDTHS.map(String),
   minHeight: '',
   scope: '',
   enableJavaScript: false,
@@ -114,6 +121,10 @@ let editDraft: SnapDraft | null = null;
 let editDraftFor: string | null = null;
 let editError: string | null = null;
 let confirmDeleteId: string | null = null;
+let selectedCheckpointIds = new Set<string>();
+let bulkDraft: SnapDraft | null = null;
+let bulkError: string | null = null;
+let bulkEditing = false;
 
 const ICON_PAUSE = '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="2" width="3.5" height="12" rx="1"/><rect x="9.5" y="2" width="3.5" height="12" rx="1"/></svg>';
 const ICON_PLAY = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11a.7.7 0 0 0 1.07.6l8.6-5.5a.7.7 0 0 0 0-1.2L5.07 1.9A.7.7 0 0 0 4 2.5z"/></svg>';
@@ -134,26 +145,26 @@ function parseSnapDraft(
   d: SnapDraft,
 ): { error: string } | { waitMs: number; options?: SnapshotStepOptions } {
   const sec = Number(d.waitSeconds);
-  if (d.waitSeconds.trim() === '' || !Number.isFinite(sec) || sec < 0 || sec > 60) {
-    return { error: 'Wait must be between 0 and 60 seconds.' };
+  if (d.waitSeconds.trim() === '' || !Number.isFinite(sec) || sec < 0 || sec > SNAPSHOT_LIMITS.maxWaitMs / 1000) {
+    return { error: `Wait must be between 0 and ${SNAPSHOT_LIMITS.maxWaitMs / 1000} seconds.` };
   }
   const widths: number[] = [];
   for (const part of d.widths.map((p) => p.trim()).filter(Boolean)) {
     const n = Number(part);
-    if (!Number.isInteger(n) || n < 1 || n > 4000) return { error: 'Widths must be whole numbers 1-4000, comma separated.' };
+    if (!Number.isInteger(n) || n < 1 || n > SNAPSHOT_LIMITS.maxWidth) return { error: `Widths must be whole numbers 1-${SNAPSHOT_LIMITS.maxWidth}, comma separated.` };
     widths.push(n);
   }
-  if (widths.length > 10) return { error: 'At most 10 widths.' };
+  if (widths.length > SNAPSHOT_LIMITS.maxWidths) return { error: `At most ${SNAPSHOT_LIMITS.maxWidths} widths.` };
   let minHeight: number | undefined;
   if (d.minHeight.trim() !== '') {
     minHeight = Number(d.minHeight);
-    if (!Number.isInteger(minHeight) || minHeight < 0 || minHeight > 20000) return { error: 'Minimum height must be 0-20000.' };
+    if (!Number.isInteger(minHeight) || minHeight < 0 || minHeight > SNAPSHOT_LIMITS.maxMinHeight) return { error: `Minimum height must be 0-${SNAPSHOT_LIMITS.maxMinHeight}.` };
   }
-  if (d.scope.length > 500) return { error: 'Scope is too long.' };
-  if (d.percyCSS.length > 10000) return { error: 'Percy CSS is too long.' };
+  if (d.scope.length > SNAPSHOT_LIMITS.maxScopeLength) return { error: 'Scope is too long.' };
+  if (d.percyCSS.length > SNAPSHOT_LIMITS.maxCssLength) return { error: 'Percy CSS is too long.' };
   const options: SnapshotStepOptions = {};
   if (widths.length) options.widths = widths;
-  if (minHeight) options.minHeight = minHeight;
+  if (minHeight !== undefined) options.minHeight = minHeight;
   if (d.scope.trim()) options.scope = d.scope.trim();
   if (d.enableJavaScript) options.enableJavaScript = true;
   if (d.percyCSS.trim()) options.percyCSS = d.percyCSS.trim();
@@ -162,9 +173,9 @@ function parseSnapDraft(
 
 function draftFromStep(s: WorkflowStep): SnapDraft {
   return {
-    waitSeconds: String((s.waitMs ?? 4000) / 1000),
+    waitSeconds: String((s.waitMs ?? DEFAULT_SNAPSHOT_WAIT_MS) / 1000),
     widths: (s.options?.widths ?? []).map(String),
-    minHeight: s.options?.minHeight ? String(s.options.minHeight) : '',
+    minHeight: s.options?.minHeight !== undefined ? String(s.options.minHeight) : '',
     scope: s.options?.scope ?? '',
     enableJavaScript: s.options?.enableJavaScript ?? false,
     percyCSS: s.options?.percyCSS ?? '',
@@ -324,7 +335,7 @@ function field(label: string, input: HTMLElement): HTMLElement {
  * minimum height, scope, Enable JavaScript and Percy CSS. Edits mutate `d`
  * directly; structural changes (add/remove width) call `rerender`.
  */
-function snapshotOptionsForm(d: SnapDraft, rerender: () => void): HTMLElement {
+function snapshotOptionsForm(d: SnapDraft, rerender: () => void, allowEmptyWidths = false): HTMLElement {
   const wrap = el('div', { class: 'adv stack' });
 
   const widthsBox = el('div', { class: 'stack' });
@@ -333,16 +344,21 @@ function snapshotOptionsForm(d: SnapDraft, rerender: () => void): HTMLElement {
     const input = el('input', { type: 'number', min: '1', value: w });
     input.setAttribute('aria-label', `Width ${i + 1}`);
     input.addEventListener('input', () => { d.widths[i] = input.value; });
-    const rm = el('button', { class: 'rm', textContent: '×', title: 'Remove width', disabled: d.widths.length <= 1 });
+    const rm = el('button', {
+      class: 'rm',
+      textContent: '×',
+      title: 'Remove width',
+      disabled: d.widths.length <= 1 && !allowEmptyWidths,
+    });
     rm.setAttribute('aria-label', `Remove width ${i + 1}`);
     rm.addEventListener('click', () => { d.widths.splice(i, 1); rerender(); });
     widthsBox.append(el('div', { class: 'row' }, input, rm));
   });
-  const add = el('button', { class: 'link', textContent: '+ Add width' });
-  add.addEventListener('click', () => { d.widths.push('1280'); rerender(); });
+  const add = el('button', { class: 'link', textContent: '+ Add width', disabled: d.widths.length >= SNAPSHOT_LIMITS.maxWidths });
+  add.addEventListener('click', () => { if (d.widths.length < SNAPSHOT_LIMITS.maxWidths) d.widths.push(String(DEFAULT_ADDITIONAL_SNAPSHOT_WIDTH)); rerender(); });
   widthsBox.append(add);
 
-  const minH = el('input', { type: 'number', min: '0', value: d.minHeight });
+  const minH = el('input', { type: 'number', min: '0', max: String(SNAPSHOT_LIMITS.maxMinHeight), value: d.minHeight });
   minH.addEventListener('input', () => { d.minHeight = minH.value; });
   const scope = el('input', { type: 'text', placeholder: '.main-content', value: d.scope });
   scope.addEventListener('input', () => { d.scope = scope.value; });
@@ -491,11 +507,74 @@ function deleteModal(): HTMLElement | null {
   return modalShell('pr-del-title', 'Delete step', 'Are you sure?', 'This cannot be undone.', true, close, body);
 }
 
+function bulkOptionsModal(): HTMLElement | null {
+  if (!bulkEditing) return null;
+  const selectedIds = new Set(
+    state.steps.filter((step) => step.type === 'snapshot' && selectedCheckpointIds.has(step.id)).map((step) => step.id),
+  );
+  if (!selectedIds.size) return null;
+  const draft = bulkDraft ?? freshDraft();
+  bulkDraft = draft;
+  const close = () => {
+    bulkDraft = null;
+    bulkError = null;
+    bulkEditing = false;
+    render();
+  };
+  const content = el('div', { class: 'editor' });
+  content.append(snapshotOptionsForm(draft, render, true));
+  if (bulkError) content.append(el('div', { class: 'msg err', role: 'alert', textContent: bulkError }));
+  const cancel = el('button', { textContent: 'Cancel', disabled: busy });
+  cancel.addEventListener('click', close);
+  const apply = el('button', { class: 'primary', textContent: busy ? 'Applying…' : 'Apply to selected', disabled: busy });
+  apply.addEventListener('click', () => {
+    const parsed = parseSnapDraft({ ...draft, waitSeconds: '0' });
+    if ('error' in parsed) {
+      bulkError = parsed.error;
+      render();
+      return;
+    }
+    bulkError = null;
+    void act(async () => {
+      const steps = state.steps.map((step) =>
+        step.type === 'snapshot' && selectedIds.has(step.id)
+          ? { ...step, options: parsed.options }
+          : step,
+      );
+      await ask({ kind: 'rec:setSteps', steps });
+      selectedCheckpointIds.clear();
+      bulkDraft = null;
+      bulkEditing = false;
+    });
+  });
+  content.append(el('div', { class: 'modal-actions' }, cancel, apply));
+  return modalShell(
+    'pr-bulk-title',
+    'Bulk edit',
+    `Advanced options for ${selectedIds.size} checkpoints`,
+    'These options replace the selected checkpoints’ advanced Percy options. Names and wait times are unchanged.',
+    false,
+    close,
+    content,
+  );
+}
+
 function stepList(): HTMLElement {
   if (state.steps.length === 0) return el('p', { class: 'hint', textContent: 'No steps yet. Use the page normally.' });
   const list = el('ol');
   state.steps.forEach((s, idx) => {
-    const li = el('li', { class: s.type === 'snapshot' ? 'cp' : '' }, s.label || describeStep(s));
+    const li = el('li', { class: s.type === 'snapshot' ? 'cp' : '' });
+    if (s.type === 'snapshot') {
+      const select = el('input', { type: 'checkbox', checked: selectedCheckpointIds.has(s.id) });
+      select.setAttribute('aria-label', `Select checkpoint ${s.name ?? s.checkpointId ?? idx + 1}`);
+      select.addEventListener('change', () => {
+        if (select.checked) selectedCheckpointIds.add(s.id);
+        else selectedCheckpointIds.delete(s.id);
+        render();
+      });
+      li.append(el('label', { class: 'checkpoint-select' }, select, 'Select'), document.createTextNode(' '));
+    }
+    li.append(document.createTextNode(s.label || describeStep(s)));
     const btn = (text: string, title: string, cls: string, fn: () => void, disabled = false) => {
       const b = el('button', { class: cls, textContent: text, title, disabled: disabled || busy });
       b.addEventListener('click', fn);
@@ -517,6 +596,28 @@ function stepList(): HTMLElement {
   });
   queueMicrotask(() => { if (!editingId && !confirmDeleteId) list.scrollTop = list.scrollHeight; });
   return list;
+}
+
+function appendBulkOptionsControls(body: HTMLElement) {
+  const selectedCount = state.steps.filter((step) => step.type === 'snapshot' && selectedCheckpointIds.has(step.id)).length;
+  if (!selectedCount) return;
+  const edit = el('button', {
+    class: 'primary',
+    textContent: `Bulk edit advanced options (${selectedCount})`,
+    disabled: busy,
+  });
+  edit.addEventListener('click', () => {
+    bulkDraft = freshDraft();
+    bulkError = null;
+    bulkEditing = true;
+    render();
+  });
+  const clear = el('button', { class: 'link', textContent: 'Clear selection', disabled: busy });
+  clear.addEventListener('click', () => {
+    selectedCheckpointIds.clear();
+    render();
+  });
+  body.append(el('div', { class: 'row' }, edit, clear));
 }
 
 export function render() {
@@ -583,6 +684,7 @@ export function render() {
       body.append(el('p', { class: 'hint', textContent: 'Paused: your actions on the page are not being recorded.' }));
     }
     body.append(stepList());
+    appendBulkOptionsControls(body);
   } else {
     const name = el('input', { type: 'text', placeholder: 'Workflow name', value: draftName });
     name.addEventListener('input', () => { draftName = name.value; });
@@ -598,6 +700,7 @@ export function render() {
     const discard = el('button', { class: 'danger', textContent: 'Discard', disabled: busy });
     discard.addEventListener('click', () => void act(async () => { await ask({ kind: 'rec:clear' }); }));
     body.append(stepList());
+    appendBulkOptionsControls(body);
     if (!hasSnapshot) body.append(el('p', { class: 'hint', textContent: 'Add at least one Capture Snapshot checkpoint to save.' }));
     body.append(el('div', { class: 'row' }, name), el('div', { class: 'row' }, saveBtn, discard));
   }
@@ -607,7 +710,7 @@ export function render() {
   box.append(head, body);
   const style = el('style', { textContent: CSS });
   root.replaceChildren(style, box);
-  const modal = editModal() ?? deleteModal();
+  const modal = editModal() ?? deleteModal() ?? bulkOptionsModal();
   if (modal) root.append(modal);
 }
 
@@ -624,6 +727,8 @@ export function flashSaved(text: string) {
 
 export function setState(next: RecordingState) {
   state = next ?? { active: false, steps: [] };
+  const checkpointIds = new Set(state.steps.filter((step) => step.type === 'snapshot').map((step) => step.id));
+  selectedCheckpointIds = new Set([...selectedCheckpointIds].filter((id) => checkpointIds.has(id)));
   render();
 }
 

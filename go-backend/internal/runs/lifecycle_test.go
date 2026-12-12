@@ -50,6 +50,24 @@ func TestHappyPathPassesAndRecordsVersionAndCheckpoints(t *testing.T) {
 	if h.percy.started != 1 || h.percy.stopped != 1 {
 		t.Fatalf("percy start/stop = %d/%d", h.percy.started, h.percy.stopped)
 	}
+	if len(h.percy.snapshots) != 2 {
+		t.Fatalf("Percy uploads = %d, want 2", len(h.percy.snapshots))
+	}
+	if h.percy.snapshots[0].Name != "Dashboard" || h.percy.snapshots[0].URL != h.wf.StartURL ||
+		h.percy.snapshots[0].DOM != "<!DOCTYPE html><html></html>" ||
+		len(h.percy.snapshots[0].Widths) != 1 || h.percy.snapshots[0].Widths[0] != 1280 ||
+		h.percy.snapshots[0].MinHeight != 800 {
+		t.Fatalf("first Percy upload = %+v", h.percy.snapshots[0])
+	}
+	second := h.percy.snapshots[1]
+	if second.Name != "Accounts" || len(second.Widths) != 2 || second.Widths[0] != 375 ||
+		second.Widths[1] != 1280 || second.MinHeight != 700 || second.Scope != "#app" ||
+		!second.EnableJavaScript || second.PercyCSS != ".hidden { display: none; }" {
+		t.Fatalf("second Percy upload options = %+v", second)
+	}
+	if strings.Contains(string(h.launch.req), "percyUrl") {
+		t.Fatal("runner request still contains the Percy endpoint")
+	}
 }
 
 func TestBuildRecordPersistedBeforeRunnerStarts(t *testing.T) {

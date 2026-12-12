@@ -7,6 +7,8 @@ import { useRun } from '../hooks/useRun';
 import { useWorkflows } from '../hooks/useWorkflows';
 import { isTerminal, type WorkflowBuild } from '../types/build';
 import type { Workflow, WorkflowStep } from '../types/workflow';
+import { BulkSnapshotOptionsPanel } from './BulkSnapshotOptionsPanel';
+import type { SnapshotStepOptions } from '../types/workflow';
 
 interface WorkflowRunsSectionProps {
   token: string;
@@ -51,6 +53,9 @@ export function WorkflowRunsSection({ token, hasToken, busy }: WorkflowRunsSecti
   const [editSteps, setEditSteps] = useState<WorkflowStep[] | null>(null);
   const [editSaving, setEditSaving] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
+  const [selectedCheckpointIds, setSelectedCheckpointIds] = useState<string[]>([]);
+  const [showBulkOptions, setShowBulkOptions] = useState(false);
+  const [bulkApplied, setBulkApplied] = useState(false);
   const [historyKey, setHistoryKey] = useState(0);
   const run = useRun(token, () => setHistoryKey((k) => k + 1));
   const [selectedId, setSelectedId] = useState('');
@@ -110,6 +115,9 @@ export function WorkflowRunsSection({ token, hasToken, busy }: WorkflowRunsSecti
     if (editSaving) return;
     setEditSteps(null);
     setEditError(null);
+    setSelectedCheckpointIds([]);
+    setShowBulkOptions(false);
+    setBulkApplied(false);
   }
 
   async function handleSaveEdit() {
@@ -190,6 +198,9 @@ export function WorkflowRunsSection({ token, hasToken, busy }: WorkflowRunsSecti
                   onClick={() => {
                     setEditSteps(selected.steps);
                     setEditError(null);
+                    setSelectedCheckpointIds([]);
+                    setShowBulkOptions(false);
+                    setBulkApplied(false);
                   }}
                 >
                   Edit workflow
@@ -264,7 +275,60 @@ export function WorkflowRunsSection({ token, hasToken, busy }: WorkflowRunsSecti
             </header>
 
             <div className="workflow-edit-panel__steps">
-              <RecordedSteps steps={editSteps} editable={true} onChange={setEditSteps} />
+              <div className="bulk-options-toolbar">
+                <span>{selectedCheckpointIds.length} checkpoints selected</span>
+                <button
+                  type="button"
+                  className="button button--link"
+                  onClick={() => {
+                    const ids = editSteps.filter((step) => step.type === 'snapshot').map((step) => step.id);
+                    setSelectedCheckpointIds(selectedCheckpointIds.length === ids.length ? [] : ids);
+                  }}
+                  disabled={!editSteps.some((step) => step.type === 'snapshot')}
+                >
+                  {selectedCheckpointIds.length === editSteps.filter((step) => step.type === 'snapshot').length
+                    ? 'Clear selection'
+                    : 'Select all checkpoints'}
+                </button>
+                <button
+                  type="button"
+                  className="button button--secondary"
+                  onClick={() => setShowBulkOptions((current) => !current)}
+                  disabled={selectedCheckpointIds.length === 0}
+                >
+                  Bulk edit advanced options
+                </button>
+              </div>
+              {showBulkOptions && selectedCheckpointIds.length > 0 && (
+                <BulkSnapshotOptionsPanel
+                  key={selectedCheckpointIds.join(',')}
+                  selectedCount={selectedCheckpointIds.length}
+                  onApply={(options: SnapshotStepOptions | undefined) => {
+                    setEditSteps((current) => current?.map((step) =>
+                      step.type === 'snapshot' && selectedCheckpointIds.includes(step.id)
+                        ? { ...step, options }
+                        : step,
+                    ) ?? null);
+                    setShowBulkOptions(false);
+                    setBulkApplied(true);
+                  }}
+                  onClose={() => setShowBulkOptions(false)}
+                />
+              )}
+              {bulkApplied && <p className="message message--success" role="status">Advanced options applied. Save changes to update this workflow.</p>}
+              <RecordedSteps
+                steps={editSteps}
+                editable={true}
+                selectable
+                selectedSnapshotIds={selectedCheckpointIds}
+                onToggleSnapshotSelection={(id, selected) => setSelectedCheckpointIds((current) =>
+                  selected ? [...new Set([...current, id])] : current.filter((item) => item !== id),
+                )}
+                onChange={(steps) => {
+                  setEditSteps(steps);
+                  setSelectedCheckpointIds((current) => current.filter((id) => steps.some((step) => step.id === id)));
+                }}
+              />
             </div>
 
             {editError && <p className="message message--error">{editError}</p>}

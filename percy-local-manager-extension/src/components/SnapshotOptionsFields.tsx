@@ -1,4 +1,8 @@
-import type { SnapshotStepOptions } from '../types/workflow';
+import { DEFAULT_SNAPSHOT_WAIT_MS, type SnapshotStepOptions } from '../types/workflow';
+import {
+  DEFAULT_ADDITIONAL_SNAPSHOT_WIDTH,
+  SNAPSHOT_LIMITS,
+} from '../../../go-backend/internal/runtime/runnerjs/src/snapshotConstants.js';
 
 export interface SnapshotOptionsDraft {
   waitSeconds: string;
@@ -11,9 +15,9 @@ export interface SnapshotOptionsDraft {
 
 export function draftFromStep(waitMs: number | undefined, o?: SnapshotStepOptions): SnapshotOptionsDraft {
   return {
-    waitSeconds: String((waitMs ?? 4000) / 1000),
+    waitSeconds: String((waitMs ?? DEFAULT_SNAPSHOT_WAIT_MS) / 1000),
     widths: (o?.widths?.length ? o.widths : []).map(String),
-    minHeight: o?.minHeight ? String(o.minHeight) : '',
+    minHeight: o?.minHeight !== undefined ? String(o.minHeight) : '',
     scope: o?.scope ?? '',
     enableJavaScript: o?.enableJavaScript ?? false,
     percyCSS: o?.percyCSS ?? '',
@@ -25,29 +29,29 @@ export function parseDraft(
   d: SnapshotOptionsDraft,
 ): { error: string } | { waitMs: number; options: SnapshotStepOptions | undefined } {
   const sec = Number(d.waitSeconds);
-  if (d.waitSeconds.trim() === '' || !Number.isFinite(sec) || sec < 0 || sec > 60) {
-    return { error: 'Wait must be between 0 and 60 seconds.' };
+  if (d.waitSeconds.trim() === '' || !Number.isFinite(sec) || sec < 0 || sec > SNAPSHOT_LIMITS.maxWaitMs / 1000) {
+    return { error: `Wait must be between 0 and ${SNAPSHOT_LIMITS.maxWaitMs / 1000} seconds.` };
   }
   const widths: number[] = [];
   for (const w of d.widths) {
     if (w.trim() === '') continue;
     const n = Number(w);
-    if (!Number.isInteger(n) || n < 1 || n > 4000) return { error: 'Widths must be whole numbers from 1 to 4000.' };
+    if (!Number.isInteger(n) || n < 1 || n > SNAPSHOT_LIMITS.maxWidth) return { error: `Widths must be whole numbers from 1 to ${SNAPSHOT_LIMITS.maxWidth}.` };
     widths.push(n);
   }
-  if (widths.length > 10) return { error: 'At most 10 widths.' };
+  if (widths.length > SNAPSHOT_LIMITS.maxWidths) return { error: `At most ${SNAPSHOT_LIMITS.maxWidths} widths.` };
   let minHeight: number | undefined;
   if (d.minHeight.trim() !== '') {
     minHeight = Number(d.minHeight);
-    if (!Number.isInteger(minHeight) || minHeight < 0 || minHeight > 20000) {
-      return { error: 'Minimum height must be 0 to 20000.' };
+    if (!Number.isInteger(minHeight) || minHeight < 0 || minHeight > SNAPSHOT_LIMITS.maxMinHeight) {
+      return { error: `Minimum height must be 0 to ${SNAPSHOT_LIMITS.maxMinHeight}.` };
     }
   }
-  if (d.scope.length > 500) return { error: 'Scope is too long.' };
-  if (d.percyCSS.length > 10000) return { error: 'Percy CSS is too long.' };
+  if (d.scope.length > SNAPSHOT_LIMITS.maxScopeLength) return { error: 'Scope is too long.' };
+  if (d.percyCSS.length > SNAPSHOT_LIMITS.maxCssLength) return { error: 'Percy CSS is too long.' };
   const options: SnapshotStepOptions = {};
   if (widths.length) options.widths = widths;
-  if (minHeight) options.minHeight = minHeight;
+  if (minHeight !== undefined) options.minHeight = minHeight;
   if (d.scope.trim()) options.scope = d.scope.trim();
   if (d.enableJavaScript) options.enableJavaScript = true;
   if (d.percyCSS.trim()) options.percyCSS = d.percyCSS.trim();
@@ -58,36 +62,42 @@ interface Props {
   idPrefix: string;
   value: SnapshotOptionsDraft;
   onChange: (next: SnapshotOptionsDraft) => void;
+  includeWait?: boolean;
 }
 
 /** Wait-before-capture + advanced Percy options for one snapshot step. */
-export function SnapshotOptionsFields({ idPrefix, value, onChange }: Props) {
+export function SnapshotOptionsFields({ idPrefix, value, onChange, includeWait = true }: Props) {
   const set = <K extends keyof SnapshotOptionsDraft>(k: K, v: SnapshotOptionsDraft[K]) =>
     onChange({ ...value, [k]: v });
 
   return (
     <>
-      <label className="field-label" htmlFor={`${idPrefix}-wait`}>
-        Wait before capture (seconds)
-      </label>
-      <input
-        id={`${idPrefix}-wait`}
-        className="text-input"
-        type="number"
-        min={0}
-        max={60}
-        step="0.5"
-        value={value.waitSeconds}
-        onChange={(e) => set('waitSeconds', e.target.value)}
-      />
+      {includeWait && (
+        <>
+          <label className="field-label" htmlFor={`${idPrefix}-wait`}>
+            Wait before capture (seconds)
+          </label>
+          <input
+            id={`${idPrefix}-wait`}
+            className="text-input"
+            type="number"
+            min={0}
+            max={SNAPSHOT_LIMITS.maxWaitMs / 1000}
+            step="0.5"
+            value={value.waitSeconds}
+            onChange={(e) => set('waitSeconds', e.target.value)}
+          />
+        </>
+      )}
 
-      <label className="field-label">Widths (blank = recorded viewport)</label>
+      <label className="field-label">Widths (empty = default snapshot widths)</label>
       {value.widths.map((w, i) => (
         <div className="width-row" key={i}>
           <input
             className="text-input"
             type="number"
             min={1}
+            max={SNAPSHOT_LIMITS.maxWidth}
             aria-label={`Width ${i + 1}`}
             value={w}
             onChange={(e) => set('widths', value.widths.map((x, j) => (j === i ? e.target.value : x)))}
@@ -102,7 +112,12 @@ export function SnapshotOptionsFields({ idPrefix, value, onChange }: Props) {
           </button>
         </div>
       ))}
-      <button type="button" className="button button--link" onClick={() => set('widths', [...value.widths, '1280'])}>
+      <button
+        type="button"
+        className="button button--link"
+        disabled={value.widths.length >= SNAPSHOT_LIMITS.maxWidths}
+        onClick={() => set('widths', [...value.widths, String(DEFAULT_ADDITIONAL_SNAPSHOT_WIDTH)])}
+      >
         + Add width
       </button>
 
@@ -114,6 +129,7 @@ export function SnapshotOptionsFields({ idPrefix, value, onChange }: Props) {
         className="text-input"
         type="number"
         min={0}
+        max={SNAPSHOT_LIMITS.maxMinHeight}
         value={value.minHeight}
         onChange={(e) => set('minHeight', e.target.value)}
       />

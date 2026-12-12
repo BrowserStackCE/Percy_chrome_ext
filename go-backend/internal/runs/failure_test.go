@@ -2,6 +2,8 @@ package runs
 
 import (
 	"errors"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -40,14 +42,8 @@ func TestStepFailureFailsBuildAndNamesTheStep(t *testing.T) {
 
 func TestUploadFailureMakesBuildPartialAndKeepsDom(t *testing.T) {
 	h := newHarness(t)
-	h.launch.exit = 2
-	h.launch.lines = []string{
-		ev(map[string]any{"type": "stepStarted", "stepId": "step_003"}),
-		ev(map[string]any{"type": "checkpointCaptured", "checkpointId": "dashboard",
-			"domPath": h.root + "/x/dom/dashboard.html", "metadataPath": h.root + "/x/metadata/dashboard.json"}),
-		ev(map[string]any{"type": "checkpointUploadFailed", "checkpointId": "dashboard", "message": "percy returned 500"}),
-		ev(map[string]any{"type": "stepFinished", "stepId": "step_003", "status": "passed"}),
-	}
+	h.percy.snapshotErrors = map[string]error{"Dashboard": errors.New("percy returned 500")}
+	h.launch.lines = happyLines(h.root)
 	b := h.startAndWait(t, "")
 	if b.Status != StatusPartial {
 		t.Fatalf("status = %s", b.Status)
@@ -55,6 +51,12 @@ func TestUploadFailureMakesBuildPartialAndKeepsDom(t *testing.T) {
 	c := b.Checkpoints[0]
 	if c.Status != CheckpointUploadFailed || c.DomPath != "dom/dashboard.html" || !strings.Contains(c.Error, "500") {
 		t.Fatalf("checkpoint = %+v", c)
+	}
+	if b.Checkpoints[1].Status != CheckpointUploaded {
+		t.Fatalf("later checkpoint should still upload, got %+v", b.Checkpoints[1])
+	}
+	if _, err := os.Stat(filepath.Join(h.root, "artifacts", b.BuildID, "dom", "dashboard.html")); err != nil {
+		t.Fatalf("failed upload should keep the DOM artifact: %v", err)
 	}
 }
 

@@ -2,6 +2,11 @@ import { useState } from 'react';
 import { useCaptureSnapshot } from '../hooks/useCaptureSnapshot';
 import { useLibrarySearch } from '../hooks/useLibrarySearch';
 import { LibraryMatches } from './LibraryMatches';
+import {
+  DEFAULT_ADDITIONAL_SNAPSHOT_WIDTH,
+  DEFAULT_SNAPSHOT_WIDTHS,
+  SNAPSHOT_LIMITS,
+} from '../../../go-backend/internal/runtime/runnerjs/src/snapshotConstants.js';
 
 interface CaptureSnapshotPanelProps {
   disabled: boolean;
@@ -16,7 +21,7 @@ export function CaptureSnapshotPanel({
 
   const [showAdvanced, setShowAdvanced] = useState(false);
 
-  const [widths, setWidths] = useState<number[]>([1028, 360]);
+  const [widths, setWidths] = useState<number[]>([...DEFAULT_SNAPSHOT_WIDTHS]);
 
   const [minHeight, setMinHeight] = useState(0);
 
@@ -37,7 +42,7 @@ export function CaptureSnapshotPanel({
   const isCapturing = status === 'loading';
 
   function addWidth() {
-    setWidths((current) => [...current, 1280]);
+    setWidths((current) => [...current, DEFAULT_ADDITIONAL_SNAPSHOT_WIDTH]);
   }
 
   function updateWidth(index: number, value: string) {
@@ -126,6 +131,7 @@ export function CaptureSnapshotPanel({
                     className="text-input"
                     type="number"
                     min={1}
+                    max={SNAPSHOT_LIMITS.maxWidth}
                     value={width}
                     onChange={(event) =>
                       updateWidth(
@@ -154,7 +160,7 @@ export function CaptureSnapshotPanel({
               type="button"
               className="button button--link"
               onClick={addWidth}
-              disabled={isCapturing || widths.length >= 10}
+              disabled={isCapturing || widths.length >= SNAPSHOT_LIMITS.maxWidths}
             >
               + Add width
             </button>
@@ -173,6 +179,7 @@ export function CaptureSnapshotPanel({
               className="text-input"
               type="number"
               min={0}
+              max={SNAPSHOT_LIMITS.maxMinHeight}
               value={minHeight}
               onChange={(event) =>
                 setMinHeight(
@@ -197,6 +204,7 @@ export function CaptureSnapshotPanel({
               type="text"
               placeholder=".main-content"
               value={scope}
+              maxLength={SNAPSHOT_LIMITS.maxScopeLength}
               onChange={(event) =>
                 setScope(event.target.value)
               }
@@ -234,6 +242,7 @@ export function CaptureSnapshotPanel({
               className="text-input textarea-input"
               placeholder=".modal { display: none; }"
               value={percyCSS}
+              maxLength={SNAPSHOT_LIMITS.maxCssLength}
               onChange={(event) =>
                 setPercyCSS(event.target.value)
               }
@@ -250,7 +259,9 @@ export function CaptureSnapshotPanel({
         disabled={
           disabled ||
           isCapturing ||
-          widths.some((width) => width <= 0)
+          widths.length > SNAPSHOT_LIMITS.maxWidths ||
+          widths.some((width) => !Number.isInteger(width) || width < 1 || width > SNAPSHOT_LIMITS.maxWidth) ||
+          !Number.isInteger(minHeight) || minHeight < 0 || minHeight > SNAPSHOT_LIMITS.maxMinHeight
         }
       >
         {isCapturing ? (

@@ -1,17 +1,14 @@
 import type { CapturedPageState } from '../types';
+import { serializeSnapshotDom } from '../../../go-backend/internal/runtime/runnerjs/src/domSerializer.js';
 
 /**
  * Runs inside the target page's context via chrome.scripting.executeScript.
  * Keep this function pure and self-contained — it is serialized and injected,
  * it cannot close over anything from the popup's scope.
  */
-export function readPageState(): { url: string; dom: string; viewportWidth: number; viewportHeight: number; title: string } {
-  const doctype = document.doctype
-    ? new XMLSerializer().serializeToString(document.doctype)
-    : '';
+export function readPageMetadata(): { url: string; viewportWidth: number; viewportHeight: number; title: string } {
   return {
     url: window.location.href,
-    dom: `${doctype}${document.documentElement.outerHTML}`,
     viewportWidth: window.innerWidth,
     viewportHeight: window.innerHeight,
     title: document.title
@@ -30,15 +27,14 @@ export async function captureActiveTabState(): Promise<CapturedPageState & { tit
     throw new Error('No active tab found to capture.');
   }
 
-  const [injectionResult] = await chrome.scripting.executeScript({
-    target: { tabId: activeTab.id },
-    func: readPageState
-  });
-
-  if (!injectionResult?.result) {
+  const target = { tabId: activeTab.id };
+  const [[domResult], [metadataResult]] = await Promise.all([
+    chrome.scripting.executeScript({ target, func: serializeSnapshotDom }),
+    chrome.scripting.executeScript({ target, func: readPageMetadata }),
+  ]);
+  if (typeof domResult?.result !== 'string' || !metadataResult?.result) {
     throw new Error('Failed to capture page state from the active tab.');
   }
 
-  const { url, dom, viewportWidth, viewportHeight, title } = injectionResult.result;
-  return { url, dom, viewportWidth, viewportHeight, title };
+  return { ...metadataResult.result, dom: domResult.result };
 }
