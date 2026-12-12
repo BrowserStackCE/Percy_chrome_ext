@@ -1,136 +1,110 @@
-name: Build and Release Percy Local Manager
+name: Release Percy-extension
 
 on:
   push:
-    tags:
-      - "v*.*.*"
+    branches:
+      - main
 
 permissions:
   contents: write
 
+concurrency:
+  group: percy-extension-release
+  cancel-in-progress: false
+
 jobs:
-  build:
-    name: Build distributables
+  build-and-release:
+    name: Build and publish Percy-extension
     runs-on: ubuntu-latest
-
     steps:
-      # ------------------------------------------------------
-      # Checkout
-      # ------------------------------------------------------
-      - name: Checkout repository
+      - name: Checkout main commit and tags
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
 
-      # ------------------------------------------------------
-      # Setup Go
-      # ------------------------------------------------------
-      - name: Setup Go
+      - name: Set up Go
         uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           go-version: "1.24"
 
-      # ------------------------------------------------------
-      # Setup Node
-      # ------------------------------------------------------
-      - name: Setup Node.js
+      - name: Set up Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "22"
 
-      # ------------------------------------------------------
-      # Make build script executable & Build
-      # ------------------------------------------------------
-      - name: Make build script executable
-        run: chmod +x build-distributables.sh
+      - name: Run release readiness checks and build packages
+        run: ./scripts/release-check.sh
 
-      - name: Build distributables
-        run: ./build-distributables.sh
-
-      # ------------------------------------------------------
-      # Verify output
-      # ------------------------------------------------------
-      - name: Verify distributables
+      - name: Select next patch version
+        id: version
+        shell: bash
         run: |
-          echo "=========================================="
-          echo "Checking distributables"
-          echo "=========================================="
+          set -Eeuo pipefail
 
-          find Distributables -maxdepth 3 -type f | sort
+          latest_tag="$(
+            git tag --list 'percy-extension-v[0-9]*.[0-9]*.[0-9]*' \
+              | grep -E '^percy-extension-v[0-9]+\.[0-9]+\.[0-9]+$' \
+              | sort -V \
+              | tail -n 1 || true
+          )"
 
-          echo
-          echo "Checking Linux..."
-          test -f Distributables/percy-linux/server
-          test -f Distributables/percy-linux/server.sh
-          test -f Distributables/percy-linux/Instruction.md
+          if [[ -z "$latest_tag" ]]; then
+            version="1.0.0"
+          else
+            IFS=. read -r major minor patch <<<"${latest_tag#percy-extension-v}"
+            version="${major}.${minor}.$((patch + 1))"
+          fi
+          next_tag="percy-extension-v${version}"
 
-          echo
-          echo "Checking Mac..."
-          test -f Distributables/percy-mac/server
-          test -f Distributables/percy-mac/server-arm64
-          test -f Distributables/percy-mac/server.sh
-          test -f Distributables/percy-mac/Instructions.md
+          if git show-ref --verify --quiet "refs/tags/$next_tag"; then
+            echo "::error::Release tag $next_tag already exists; refusing to overwrite it."
+            exit 1
+          fi
 
-          echo
-          echo "Checking Windows..."
-          test -f Distributables/percy-windows/server.exe
-          test -f Distributables/percy-windows/server.bat
-          test -f Distributables/percy-windows/Instructions.md
+          echo "tag=$next_tag" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Next release: Percy-extension v$version (tag: $next_tag)"
 
-          echo
-          echo "Checking Extension..."
-          test -d Distributables/percy-local-manager-extension
-
-          echo
-          echo "✅ All distributables verified"
-
-      # ------------------------------------------------------
-      # Prepare release folders (Creates the exact tree structure)
-      # ------------------------------------------------------
-      - name: Prepare release packages
+      - name: Locate generated release packages
+        id: artifacts
+        shell: bash
         run: |
-          mkdir -p release/percy-linux
-          mkdir -p release/percy-mac
-          mkdir -p release/percy-windows
+          set -Eeuo pipefail
+          shopt -s nullglob
+          artifact_dirs=(.release-staging/release-check.*/artifacts)
+          if [[ "${#artifact_dirs[@]}" -ne 1 ]]; then
+            echo "::error::Expected exactly one successful release artifact directory; found ${#artifact_dirs[@]}."
+            exit 1
+          fi
 
-          # Linux
-          cp -R Distributables/percy-linux/. release/percy-linux/
-          cp -R Distributables/percy-local-manager-extension release/percy-linux/
+          artifact_dir="${artifact_dirs[0]}"
+          for artifact in \
+            percy-linux.zip \
+            percy-mac.zip \
+            percy-windows.zip \
+            percy-chrome-extension.zip \
+            SHA256SUMS; do
+            if [[ ! -s "$artifact_dir/$artifact" ]]; then
+              echo "::error::Required release asset is missing or empty: $artifact_dir/$artifact"
+              exit 1
+            fi
+          done
 
-          # Mac
-          cp -R Distributables/percy-mac/. release/percy-mac/
-          cp -R Distributables/percy-local-manager-extension release/percy-mac/
+          echo "directory=$artifact_dir" >> "$GITHUB_OUTPUT"
 
-          # Windows
-          cp -R Distributables/percy-windows/. release/percy-windows/
-          cp -R Distributables/percy-local-manager-extension release/percy-windows/
-
-      # ------------------------------------------------------
-      # Package into ZIPs
-      # ------------------------------------------------------
-      - name: Package Distributables
-        run: |
-          cd release
-          # Zipping the folders from the outside creates the root folder in the zip
-          zip -r ../percy-linux.zip percy-linux
-          zip -r ../percy-mac.zip percy-mac
-          zip -r ../percy-windows.zip percy-windows
-
-      # ------------------------------------------------------
-      # Show ZIPs
-      # ------------------------------------------------------
-      - name: Show release files
-        run: |
-          ls -lh percy-linux.zip percy-mac.zip percy-windows.zip
-
-      # ------------------------------------------------------
-      # Create Unified Release (Fixes the "Latest" link issue)
-      # ------------------------------------------------------
-      - name: Create Unified Release
+      - name: Create versioned GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
-          REF_NAME: ${{ github.ref_name }}
+          RELEASE_TAG: ${{ steps.version.outputs.tag }}
+          RELEASE_VERSION: ${{ steps.version.outputs.version }}
+          ARTIFACT_DIR: ${{ steps.artifacts.outputs.directory }}
         run: |
-          gh release create \
-            "$REF_NAME" \
-            percy-linux.zip percy-mac.zip percy-windows.zip \
-            --title "Percy Local Manager $REF_NAME" \
-            --notes "Percy Local Manager for Linux, macOS, and Windows."
+          gh release create "$RELEASE_TAG" \
+            "$ARTIFACT_DIR/percy-linux.zip" \
+            "$ARTIFACT_DIR/percy-mac.zip" \
+            "$ARTIFACT_DIR/percy-windows.zip" \
+            "$ARTIFACT_DIR/percy-chrome-extension.zip" \
+            "$ARTIFACT_DIR/SHA256SUMS" \
+            --target "$GITHUB_SHA" \
+            --title "Percy-extension v$RELEASE_VERSION" \
+            --notes "Percy-extension release v$RELEASE_VERSION. Includes Linux, macOS, Windows, and Chrome extension packages. Verify downloads with SHA256SUMS."
