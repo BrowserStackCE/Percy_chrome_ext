@@ -6,10 +6,10 @@ import (
 )
 
 func Recovery(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter ,r *http.Request) {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		defer func() {
-			if err := recover(); err!= nil {
-				log.Println("Recovered from panic:" ,err)
+			if err := recover(); err != nil {
+				log.Println("Recovered from panic:", err)
 
 				http.Error(
 					w,
@@ -18,6 +18,6 @@ func Recovery(next http.Handler) http.Handler {
 				)
 			}
 		}()
-		next.ServeHTTP(w,r)
+		next.ServeHTTP(w, r)
 	})
 }

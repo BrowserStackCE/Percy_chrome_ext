@@ -2,8 +2,8 @@ package percy
 
 import (
 	"fmt"
-	"os"
 	"log"
+	"os"
 	"os/exec"
 	"path/filepath"
 )

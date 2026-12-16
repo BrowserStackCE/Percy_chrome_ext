@@ -1,32 +1,35 @@
 package percy
 
 import (
-	"encoding/json"
-	"net/http"
 	"bytes"
-	"io"
+	"encoding/json"
 	"fmt"
+	"io"
+	"net/http"
+	"strings"
 	"time"
-
-	"github.com/jostan30/Percy_chrome_ext/go-backend/internal/snapshot"
 )
 
 type Client struct {
 	baseURL string
-	client *http.Client
+	client  *http.Client
 }
 
 func NewClient() *Client {
+	return NewClientWithBaseURL("http://localhost:5338")
+}
+
+func NewClientWithBaseURL(baseURL string) *Client {
 	return &Client{
-		baseURL : "http://localhost:5338",
-		client: &http.Client{},
+		baseURL: strings.TrimRight(baseURL, "/"),
+		client:  &http.Client{},
 	}
 }
 
-func (c *Client) Health() (*HealthResponse ,error) {
-	resp ,err := c.client.Get(c.baseURL + "/percy/healthcheck")
+func (c *Client) Health() (*HealthResponse, error) {
+	resp, err := c.client.Get(c.baseURL + "/percy/healthcheck")
 	if err != nil {
-		return nil ,err
+		return nil, err
 	}
 	defer resp.Body.Close()
 
@@ -36,7 +39,7 @@ func (c *Client) Health() (*HealthResponse ,error) {
 		return nil, err
 	}
 
-	return &health ,nil
+	return &health, nil
 }
 
 // WaitIdle blocks until Percy reports all queued snapshots are processed,
@@ -66,26 +69,8 @@ func (c *Client) WaitIdle(timeout time.Duration, done <-chan struct{}) error {
 	}
 }
 
-func toSnapshotRequest(s snapshot.Snapshot) SnapshotRequest {
-	return SnapshotRequest{
-		Name:        s.Name,
-		URL:         s.URL,
-		DomSnapshot: s.DOM,
-
-		Widths:    s.Widths,
-		MinHeight: s.MinHeight,
-
-		EnableJavaScript: s.EnableJavaScript,
-
-		PercyCSS: s.PercyCSS,
-		Scope:    s.Scope,
-	}
-}
-
-
-func (c *Client) Snapshot(s snapshot.Snapshot) error {
-
-	body := toSnapshotRequest(s)
+func (c *Client) Snapshot(input SnapshotInput) error {
+	body := input.Request()
 
 	data, err := json.Marshal(body)
 	if err != nil {

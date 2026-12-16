@@ -181,7 +181,7 @@ test.describe('Workflow recorder (real extension)', () => {
     await page.waitForTimeout(300);
 
     // Default: wait field shows 4 and the stored step has waitMs 4000 and the
-    // popup-equivalent default widths (375, 1280).
+    // Shared default widths (375, 1280).
     await expect(page.getByLabel('Wait before capture (seconds, default 4)')).toHaveValue('4');
     await page.getByPlaceholder('Defaults to "Checkpoint N"').fill('Defaults');
     await page.getByRole('button', { name: 'Capture Snapshot' }).click();

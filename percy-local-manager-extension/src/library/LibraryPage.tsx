@@ -154,7 +154,7 @@ export function LibraryPage() {
               </span>
 
               <span className="topbar__subtitle">
-                Local Manager
+                Chrome Extension
               </span>
             </div>
           </div>

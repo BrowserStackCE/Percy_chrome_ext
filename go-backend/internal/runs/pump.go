@@ -97,22 +97,30 @@ func (p *pump) onLine(line string) {
 				b.Checkpoints[i].DomPath = relArtifact(e.DomPath)
 				b.Checkpoints[i].MetadataPath = relArtifact(e.MetadataPath)
 			}
-		case "checkpointUploaded":
-			if i := cpIndex(b, e.CheckpointID); i >= 0 {
-				b.Checkpoints[i].Status = CheckpointUploaded
-			}
-		case "checkpointUploadFailed":
-			p.mu.Lock()
-			p.failures++
-			p.mu.Unlock()
-			if i := cpIndex(b, e.CheckpointID); i >= 0 {
-				b.Checkpoints[i].Status = CheckpointUploadFailed
-				b.Checkpoints[i].Error = e.Message
-			}
 		case "error":
 			b.Errors = append(b.Errors, RunError{Message: e.Message})
 		}
 	})
+}
+
+func (p *pump) recordCheckpointUpload(checkpointID string, uploadErr error) error {
+	if uploadErr != nil {
+		p.mu.Lock()
+		p.failures++
+		p.mu.Unlock()
+	}
+	_, err := p.store.Update(p.buildID, func(b *Build) {
+		if i := cpIndex(b, checkpointID); i >= 0 {
+			if uploadErr != nil {
+				b.Checkpoints[i].Status = CheckpointUploadFailed
+				b.Checkpoints[i].Error = uploadErr.Error()
+				return
+			}
+			b.Checkpoints[i].Status = CheckpointUploaded
+			b.Checkpoints[i].Error = ""
+		}
+	})
+	return err
 }
 
 func stepIndex(b *Build, id string) int {

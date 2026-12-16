@@ -35,8 +35,8 @@ func (h *BuildHandler) Finalize(w http.ResponseWriter, r *http.Request) {
 	var req FinalizeRequest
 
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		httpx.WriteJSON(w, http.StatusBadRequest ,map[string] string {
-			"error":"invalid request",
+		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{
+			"error": "invalid request",
 		})
 		return
 	}

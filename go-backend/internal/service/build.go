@@ -117,7 +117,17 @@ func (s *BuildService) run(token string, opts percy.Options) error {
 		s.job.SetSnapshot(i, SnapSending, "")
 		s.job.AddLog(fmt.Sprintf("Uploading %d/%d: %s", i+1, len(snapshots), snap.Name))
 
-		if err := s.client.Snapshot(snap); err != nil {
+		input := percy.SnapshotInput{
+			Name:             snap.Name,
+			URL:              snap.URL,
+			DOM:              snap.DOM,
+			Widths:           snap.Widths,
+			MinHeight:        snap.MinHeight,
+			EnableJavaScript: snap.EnableJavaScript,
+			PercyCSS:         snap.PercyCSS,
+			Scope:            snap.Scope,
+		}
+		if err := s.client.Snapshot(input); err != nil {
 			s.job.SetSnapshot(i, SnapFailed, err.Error())
 			return fmt.Errorf("snapshot %q failed: %w", snap.Name, err)
 		}

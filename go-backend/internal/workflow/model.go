@@ -7,11 +7,11 @@ import "time"
 const SchemaVersion = 1
 
 type Target struct {
-	TestID    string   `json:"testId,omitempty"`
-	Role      string   `json:"role,omitempty"`
-	Name      string   `json:"name,omitempty"`
-	CSS       string   `json:"css,omitempty"`
-	Text      string   `json:"text,omitempty"`
+	TestID string `json:"testId,omitempty"`
+	Role   string `json:"role,omitempty"`
+	Name   string `json:"name,omitempty"`
+	CSS    string `json:"css,omitempty"`
+	Text   string `json:"text,omitempty"`
 	// Within narrows a repeated element (an "Add to cart" button on a product
 	// grid) to the item that contains this exact text, e.g. the product title.
 	Within    string   `json:"within,omitempty"`
@@ -57,13 +57,13 @@ type Viewport struct {
 }
 
 type Settings struct {
-	DefaultTimeoutMs int      `json:"defaultTimeoutMs,omitempty"`
-	AutoConsent      bool     `json:"autoConsent,omitempty"`
-	Stabilize        bool     `json:"stabilize,omitempty"`
+	DefaultTimeoutMs int  `json:"defaultTimeoutMs,omitempty"`
+	AutoConsent      bool `json:"autoConsent,omitempty"`
+	Stabilize        bool `json:"stabilize,omitempty"`
 	// PageKind is what the recorder detected about the start page ("spa",
 	// "cms", "static"); informational, replay re-detects the live page.
-	PageKind string `json:"pageKind,omitempty"`
-	Viewport         Viewport `json:"viewport"`
+	PageKind string   `json:"pageKind,omitempty"`
+	Viewport Viewport `json:"viewport"`
 }
 
 type Workflow struct {

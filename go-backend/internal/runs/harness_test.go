@@ -16,11 +16,14 @@ import (
 )
 
 type fakePercy struct {
-	mu      sync.Mutex
-	started int
-	stopped int
-	idleErr error
-	startEr error
+	mu             sync.Mutex
+	started        int
+	stopped        int
+	idleErr        error
+	startEr        error
+	snapshotErr    error
+	snapshotErrors map[string]error
+	snapshots      []percy.SnapshotInput
 	// lastOpts records the branch settings of the most recent Start.
 	lastOpts percy.Options
 }
@@ -38,6 +41,15 @@ func (f *fakePercy) Stop() error {
 	defer f.mu.Unlock()
 	f.stopped++
 	return nil
+}
+func (f *fakePercy) Snapshot(input percy.SnapshotInput) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.snapshots = append(f.snapshots, input)
+	if err := f.snapshotErrors[input.Name]; err != nil {
+		return err
+	}
+	return f.snapshotErr
 }
 func (f *fakePercy) BuildInfo() (string, string, error) { return "999", "https://percy.io/b/999", nil }
 func (f *fakePercy) WaitIdle(time.Duration) error       { return f.idleErr }
@@ -121,7 +133,11 @@ func newHarness(t *testing.T) *harness {
 			{ID: "step_001", Type: "fill", Target: &workflow.Target{Role: "textbox", Name: "Password"}, ValueRef: "pw"},
 			{ID: "step_002", Type: "click", Target: &workflow.Target{Role: "button", Name: "Go"}},
 			{ID: "step_003", Type: "snapshot", CheckpointID: "dashboard", Name: "Dashboard"},
-			{ID: "step_004", Type: "snapshot", CheckpointID: "accounts", Name: "Accounts"},
+			{ID: "step_004", Type: "snapshot", CheckpointID: "accounts", Name: "Accounts",
+				Options: &workflow.SnapshotOptions{
+					Widths: []int{375, 1280}, MinHeight: 700, Scope: "#app",
+					EnableJavaScript: true, PercyCSS: ".hidden { display: none; }",
+				}},
 		},
 	}
 	if err := wfs.Create(wf); err != nil {
@@ -129,7 +145,7 @@ func newHarness(t *testing.T) *harness {
 	}
 	h := &harness{builds: builds, wfs: wfs, percy: &fakePercy{}, rt: &fakeRuntime{root: root}, wf: wf, launch: &launchCfg{}, root: root}
 	h.svc = NewService(Config{
-		Workflows: wfs, Builds: builds, Percy: h.percy, Runtime: h.rt, PercyURL: "http://127.0.0.1:5338",
+		Workflows: wfs, Builds: builds, Percy: h.percy, Runtime: h.rt,
 		RunTimeout: 3 * time.Second, IdleTimeout: time.Second,
 		Busy: func() bool { return h.busy },
 		Launch: func(ctx context.Context, entry, req, dir string, onLine, onLog func(string)) (Process, error) {
@@ -139,13 +155,79 @@ func newHarness(t *testing.T) *harness {
 				return nil, h.launch.err
 			}
 			h.launch.req, _ = os.ReadFile(req) // request file must exist while running
+			var runnerReq struct {
+				ArtifactDir string            `json:"artifactDir"`
+				Workflow    workflow.Workflow `json:"workflow"`
+			}
+			if err := json.Unmarshal(h.launch.req, &runnerReq); err != nil {
+				return nil, err
+			}
 			for _, l := range h.launch.lines {
+				var runnerEvent event
+				if err := json.Unmarshal([]byte(l), &runnerEvent); err == nil && runnerEvent.Type == "checkpointCaptured" {
+					if err := writeCheckpointFixture(runnerReq.ArtifactDir, runnerReq.Workflow, runnerEvent.CheckpointID); err != nil {
+						return nil, err
+					}
+				}
 				onLine(l)
 			}
 			return &fakeProc{exit: h.launch.exit, block: h.launch.block, ctx: ctx}, nil
 		},
 	})
 	return h
+}
+
+func writeCheckpointFixture(artifactDir string, wf workflow.Workflow, checkpointID string) error {
+	var step *workflow.Step
+	for i := range wf.Steps {
+		if wf.Steps[i].Type == "snapshot" && wf.Steps[i].CheckpointID == checkpointID {
+			step = &wf.Steps[i]
+			break
+		}
+	}
+	if step == nil {
+		return nil
+	}
+	options := map[string]any{}
+	if step.Options == nil {
+		options = map[string]any{
+			"widths":    []int{wf.Settings.Viewport.Width},
+			"minHeight": wf.Settings.Viewport.Height,
+		}
+	} else {
+		options = map[string]any{
+			"widths":           step.Options.Widths,
+			"minHeight":        step.Options.MinHeight,
+			"scope":            step.Options.Scope,
+			"enableJavaScript": step.Options.EnableJavaScript,
+			"percyCSS":         step.Options.PercyCSS,
+		}
+	}
+	metadata, err := json.Marshal(map[string]any{
+		"name":    step.Name,
+		"url":     wf.StartURL,
+		"options": options,
+	})
+	if err != nil {
+		return err
+	}
+	for _, file := range []struct {
+		dir  string
+		name string
+		data []byte
+	}{
+		{dir: "dom", name: checkpointID + ".html", data: []byte("<!DOCTYPE html><html></html>")},
+		{dir: "metadata", name: checkpointID + ".json", data: metadata},
+	} {
+		dir := filepath.Join(artifactDir, file.dir)
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			return err
+		}
+		if err := os.WriteFile(filepath.Join(dir, file.name), file.data, 0o600); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func ev(m map[string]any) string {
@@ -159,15 +241,14 @@ func happyLines(root string) []string {
 			"domPath":      root + "/artifacts/b/dom/" + id + ".html",
 			"metadataPath": root + "/artifacts/b/metadata/" + id + ".json"})
 	}
-	up := func(id string) string { return ev(map[string]any{"type": "checkpointUploaded", "checkpointId": id}) }
 	st := func(id string) string { return ev(map[string]any{"type": "stepStarted", "stepId": id}) }
 	fin := func(id string) string {
 		return ev(map[string]any{"type": "stepFinished", "stepId": id, "status": "passed", "durationMs": 12})
 	}
 	return []string{
 		st("step_001"), fin("step_001"), st("step_002"), fin("step_002"),
-		st("step_003"), cp("dashboard"), up("dashboard"), fin("step_003"),
-		st("step_004"), cp("accounts"), up("accounts"), fin("step_004"),
+		st("step_003"), cp("dashboard"), fin("step_003"),
+		st("step_004"), cp("accounts"), fin("step_004"),
 	}
 }
 

@@ -1,5 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { serializeSnapshotDom } from './domSerializer.js';
 
 const SAFE = /^[A-Za-z0-9_-]+$/;
 
@@ -18,11 +19,9 @@ export function redactSecrets(html, secrets) {
   return out;
 }
 
-// Serializes the live main document (iframes / shadow DOM are not captured).
-// Password-like input values are stripped, then every secret the runner typed
-// is scrubbed by value, before anything is written to disk or sent to Percy.
+// Secret-by-value redaction is runner-only and happens after shared serialization.
 export async function serializeDom(page, secrets) {
-  const html = await serializeRaw(page);
+  const html = await page.evaluate(serializeSnapshotDom);
   return redactSecrets(html, secrets);
 }
 
@@ -43,46 +42,6 @@ export async function describeFormState(page) {
   });
 }
 
-async function serializeRaw(page) {
-  return page.evaluate(() => {
-    const clone = document.documentElement.cloneNode(true);
-
-    // Playwright fill/check/select change live properties, which outerHTML does
-    // not serialize. Mirror the live state onto the clone (matched by index)
-    // so the snapshot shows what the workflow entered.
-    const liveInputs = document.documentElement.querySelectorAll('input');
-    clone.querySelectorAll('input').forEach((el, i) => {
-      const live = liveInputs[i];
-      if (!live) return;
-      const t = (live.getAttribute('type') || 'text').toLowerCase();
-      if (t === 'checkbox' || t === 'radio') {
-        if (live.checked) el.setAttribute('checked', '');
-        else el.removeAttribute('checked');
-      } else if (!['button', 'submit', 'reset', 'file', 'image', 'hidden'].includes(t)) {
-        el.setAttribute('value', live.value);
-      }
-    });
-    const liveAreas = document.documentElement.querySelectorAll('textarea');
-    clone.querySelectorAll('textarea').forEach((el, i) => {
-      if (liveAreas[i]) el.textContent = liveAreas[i].value;
-    });
-    const liveOptions = document.documentElement.querySelectorAll('option');
-    clone.querySelectorAll('option').forEach((el, i) => {
-      if (!liveOptions[i]) return;
-      if (liveOptions[i].selected) el.setAttribute('selected', '');
-      else el.removeAttribute('selected');
-    });
-
-    // Sensitive values are stripped AFTER the mirror so they stay blank.
-    clone
-      .querySelectorAll('input[type="password"], input[autocomplete*="password"], input[autocomplete*="cc-"]')
-      .forEach((el) => {
-        el.removeAttribute('value');
-      });
-    return '<!DOCTYPE html>' + clone.outerHTML;
-  });
-}
-
 // Best-effort DOM dump for a failed step (kept for debugging). Same redaction
 // as checkpoint DOM; the step id is validated before it becomes a file name.
 export async function saveFailureDom(page, artifactDir, stepId, secrets) {
@@ -93,7 +52,11 @@ export async function saveFailureDom(page, artifactDir, stepId, secrets) {
 }
 
 // Writes dom/<checkpoint>.html and metadata/<checkpoint>.json inside artifactDir.
-export async function saveCheckpoint(page, { artifactDir, checkpointId, buildId, workflowVersion, viewport }, dom) {
+export async function saveCheckpoint(
+  page,
+  { artifactDir, checkpointId, buildId, workflowVersion, viewport, name, options },
+  dom,
+) {
   if (!SAFE.test(checkpointId)) throw new Error(`unsafe checkpointId: ${checkpointId}`);
   const domDir = path.join(artifactDir, 'dom');
   const metaDir = path.join(artifactDir, 'metadata');
@@ -109,9 +72,11 @@ export async function saveCheckpoint(page, { artifactDir, checkpointId, buildId,
         checkpointId,
         buildId,
         workflowVersion,
+        name,
         url: page.url(),
         title: await page.title(),
         viewport,
+        options,
         capturedAt: new Date().toISOString(),
       },
       null,

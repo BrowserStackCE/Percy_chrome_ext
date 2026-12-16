@@ -56,8 +56,8 @@ export function useCaptureSnapshot(
         url: pageState.url,
         dom: pageState.dom,
 
-        widths: options?.widths ?? [375, 1280],
-        minHeight: options?.minHeight ?? 1024,
+        widths: options?.widths?.length ? options.widths : [pageState.viewportWidth],
+        minHeight: options?.minHeight ? options.minHeight : pageState.viewportHeight,
 
         enableJavaScript:
           options?.enableJavaScript ?? false,

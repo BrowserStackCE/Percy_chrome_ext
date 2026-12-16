@@ -11,6 +11,8 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
+	"strings"
 	"sync"
 	"time"
 
@@ -30,6 +32,7 @@ var (
 type Percy interface {
 	EnsureReady() error
 	Start(token string, opts percy.Options) error
+	Snapshot(percy.SnapshotInput) error
 	Stop() error
 	BuildInfo() (id, url string, err error)
 	WaitIdle(timeout time.Duration) error
@@ -58,7 +61,6 @@ type Config struct {
 	Percy       Percy
 	Runtime     Runtime
 	Launch      Launcher
-	PercyURL    string
 	RunTimeout  time.Duration
 	IdleTimeout time.Duration
 	// Busy reports whether another Percy user (the snapshot-queue finalize) is active.
@@ -268,7 +270,6 @@ func (s *Service) execute(ctx context.Context, buildID string, wf *workflow.Work
 		"buildId":     buildID,
 		"workflow":    wf,
 		"artifactDir": artifactDir,
-		"percyUrl":    s.cfg.PercyURL,
 		"secrets":     secrets,
 	}
 	data, _ := json.Marshal(req)
@@ -293,12 +294,20 @@ func (s *Service) execute(ctx context.Context, buildID string, wf *workflow.Work
 	waitErr := proc.Wait()
 	pump.flush()
 
-	switch {
-	case ctx.Err() == context.DeadlineExceeded:
+	timedOut := ctx.Err() == context.DeadlineExceeded
+	if timedOut {
 		_ = proc.Kill()
-		s.fail(buildID, fmt.Sprintf("run timed out after %s", s.cfg.RunTimeout))
+	}
+	if ctx.Err() != nil && !timedOut {
+		return // cancelled; Cancel() already finalized
+	}
+
+	if err := s.uploadCheckpoints(buildID, artifactDir, wf, pump); err != nil {
+		s.fail(buildID, "cannot record checkpoint uploads: "+err.Error())
 		return
-	case ctx.Err() != nil: // cancelled; Cancel() already finalized
+	}
+	if timedOut {
+		s.fail(buildID, fmt.Sprintf("run timed out after %s", s.cfg.RunTimeout))
 		return
 	}
 
@@ -309,6 +318,65 @@ func (s *Service) execute(ctx context.Context, buildID string, wf *workflow.Work
 	if _, err := s.cfg.Builds.Finalize(buildID, status, msg); err != nil {
 		log.Printf("[runs] finalize %s: %v", buildID, err)
 	}
+}
+
+var checkpointIDPattern = regexp.MustCompile(`^[A-Za-z0-9_-]{1,64}$`)
+
+type checkpointMetadata struct {
+	Name    string                   `json:"name"`
+	URL     string                   `json:"url"`
+	Options workflow.SnapshotOptions `json:"options"`
+}
+
+func (s *Service) uploadCheckpoints(buildID, artifactDir string, wf *workflow.Workflow, p *pump) error {
+	build, err := s.cfg.Builds.Get(buildID)
+	if err != nil {
+		return err
+	}
+
+	for _, step := range wf.Steps {
+		if step.Type != "snapshot" {
+			continue
+		}
+		if !checkpointIDPattern.MatchString(step.CheckpointID) {
+			return fmt.Errorf("unsafe checkpoint id %q", step.CheckpointID)
+		}
+		if i := cpIndex(build, step.CheckpointID); i < 0 || build.Checkpoints[i].Status != CheckpointCaptured {
+			continue
+		}
+
+		domPath := filepath.Join(artifactDir, "dom", step.CheckpointID+".html")
+		metadataPath := filepath.Join(artifactDir, "metadata", step.CheckpointID+".json")
+		dom, uploadErr := os.ReadFile(domPath)
+		if uploadErr == nil {
+			var metadata checkpointMetadata
+			metadataBytes, err := os.ReadFile(metadataPath)
+			if err != nil {
+				uploadErr = err
+			} else if err := json.Unmarshal(metadataBytes, &metadata); err != nil {
+				uploadErr = fmt.Errorf("invalid snapshot metadata: %w", err)
+			} else if strings.TrimSpace(metadata.Name) == "" {
+				uploadErr = errors.New("snapshot metadata has no name")
+			} else if strings.TrimSpace(metadata.URL) == "" {
+				uploadErr = errors.New("snapshot metadata has no URL")
+			} else {
+				uploadErr = s.cfg.Percy.Snapshot(percy.SnapshotInput{
+					Name:             metadata.Name,
+					URL:              metadata.URL,
+					DOM:              string(dom),
+					Widths:           metadata.Options.Widths,
+					MinHeight:        metadata.Options.MinHeight,
+					EnableJavaScript: metadata.Options.EnableJavaScript,
+					PercyCSS:         metadata.Options.PercyCSS,
+					Scope:            metadata.Options.Scope,
+				})
+			}
+		}
+		if err := p.recordCheckpointUpload(step.CheckpointID, uploadErr); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func classify(waitErr error, p *pump, idleErr error) (Status, string) {

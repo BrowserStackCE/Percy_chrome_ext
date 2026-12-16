@@ -1,9 +1,9 @@
-# Percy Local Manager — Chrome Extension
+# Percy Chrome Extension
 
-A thin browser-state capture client for the Percy Local Manager Go backend.
-This extension **never** talks to Percy CLI, never downloads Percy, never
-handles Percy tokens, and never knows about builds beyond the opaque
-`{ buildId, buildUrl }` result returned by the backend.
+A browser-state capture client for the local Percy Go backend.
+It captures browser state and workflows, stores the Percy token in Chrome
+extension storage, and sends capture/build requests to the local backend. The
+backend—not the extension—invokes Percy CLI and manages Percy build lifecycle.
 
 ```
 Chrome Extension → HTTP (localhost:4321) → Go Backend → Percy CLI → Percy Cloud
@@ -69,9 +69,7 @@ The extension assumes a Go backend running at `http://localhost:4321` with:
 
 - No Percy CLI invocation
 - No Percy binary download
-- No Percy token handling
 - No build lifecycle logic (starting/stopping Percy, upload sequencing)
 
-All of that is the Go backend's responsibility. The extension only captures
-`document.documentElement.outerHTML`, the active tab's URL, and the viewport
-size, then POSTs it — and later asks the backend to finalize.
+The extension sends the Percy token with build requests; it does not invoke or
+manage Percy CLI itself. The Go backend handles build execution and upload.

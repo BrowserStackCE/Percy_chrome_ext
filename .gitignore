@@ -13,3 +13,8 @@ docs/recorder-context.md
 docs/recorder-hardening-notes.md
 
 test-website
+
+percy-visual-tests
+
+# Local release dry-run output (cross-compiled binaries, staging, ZIPs, checksums)
+.release-staging/

@@ -1,6 +1,6 @@
-# Percy Local Manager
+# Percy Chrome Extension
 
-A lightweight **Visual Testing Companion** that abstracts Percy server management for Manual QA Engineers. Start the server, use the Chrome extension to capture snapshots or record multi-step workflows, and finalize the build — no terminal knowledge required.
+A lightweight **Visual Testing Companion** for Manual QA Engineers. Start the local backend, use the Percy Chrome Extension to capture snapshots or record multi-step workflows, and finalize the build — without writing application code or test scripts. Initial setup does require Node.js/npm and a one-time platform-specific server command.
 
 ```
 Chrome Extension → HTTP (localhost:4321) → Go Backend → Percy CLI / Playwright → Percy Cloud
@@ -10,7 +10,7 @@ Chrome Extension → HTTP (localhost:4321) → Go Backend → Percy CLI / Playwr
 
 ## Overview
 
-Percy Local Manager consists of three components that work together:
+Percy Chrome Extension works with the local backend and Percy services:
 
 | Component | Technology | Role |
 |---|---|---|
@@ -94,7 +94,7 @@ Percy_chrome_ext/
 │       ├── middleware/          # CORS, logger, recovery, chain
 │       ├── percy/               # Percy CLI binary management + controller
 │       ├── runs/                # Workflow run lifecycle (service, store, pump, adapters)
-│       ├── runtime/             # Playwright installer + embedded runner JS (runnerjs/src: locate, steps, percy, run)
+│       ├── runtime/             # Playwright installer + embedded runner JS
 │       ├── service/             # Build and snapshot business logic
 │       ├── snapshot/            # In-memory snapshot store
 │       └── workflow/            # Workflow model, JSON store, validator
@@ -113,25 +113,29 @@ Percy_chrome_ext/
 │   ├── public/manifest.json     # Chrome Manifest V3
 │   └── package.json
 │
-├── Distributables/              # Pre-built binaries ready for distribution
-│   ├── percy-mac/               # macOS (Intel + Apple Silicon)
-│   ├── percy-linux/             # Linux (x86_64)
-│   ├── percy-windows/           # Windows 10+
-│   └── percy-local-manager-extension/   # Built extension (load unpacked)
+├── distribution/                # Platform instructions and startup scripts
+│   ├── linux/
+│   ├── mac/
+│   └── windows/
 │
-└── build-distributables.sh      # Script to build all platform distributables
+├── scripts/                      # Reusable local release build pipeline
+│   ├── release-check.sh
+│   ├── build-backend.sh
+│   ├── build-extension.sh
+│   └── package-release.sh
+└── .release-staging/             # Ignored local release artifacts
 ```
 
 ---
 
-## Quick Start (Distributables)
+## Quick Start (Release Packages)
 
-Pre-built binaries are available in `Distributables/` — no Go or build tools required.
+Extract the downloaded platform ZIP before starting the server. Go is not required.
 
 ### macOS
 
 ```bash
-cd Distributables/percy-mac
+cd percy-mac
 
 # One-time setup
 chmod +x server server-arm64 server.sh
@@ -147,7 +151,7 @@ Supports both Intel (`x86_64`) and Apple Silicon (`arm64`) — the script auto-d
 ### Linux
 
 ```bash
-cd Distributables/percy-linux
+cd percy-linux
 
 # One-time setup
 chmod +x server server.sh
@@ -159,7 +163,7 @@ chmod +x server server.sh
 ### Windows
 
 ```cmd
-cd Distributables\percy-windows
+cd percy-windows
 server.bat start
 ```
 
@@ -193,13 +197,13 @@ server.bat start
 1. Open Chrome and go to `chrome://extensions`
 2. Enable **Developer mode**
 3. Click **Load unpacked**
-4. Select `Distributables/percy-local-manager-extension/`
+4. Extract `percy-chrome-extension.zip` and select the `percy-local-manager-extension/` folder.
 
 ### Build from source
 
 ```bash
 cd percy-local-manager-extension
-npm install
+npm ci --legacy-peer-deps
 npm run build
 ```
 
@@ -218,6 +222,20 @@ go build -o server ./cmd/server
 ```
 
 The server starts on `http://localhost:4321`.
+
+---
+
+## Local Release Readiness Dry Run
+
+Run the same build and packaging stages intended for future CI without publishing, tagging, pushing, or changing branches:
+
+```bash
+./scripts/release-check.sh
+```
+
+The check validates the repository and Git state, Go version/format/tests, all four Go cross-compilation targets, extension dependencies/build/manifest/assets, platform instructions and startup scripts, ZIP contents, and SHA256 checksums. Uncommitted work is reported but does not by itself fail the check.
+
+Successful output remains under a unique `.release-staging/release-check.*` directory. ZIP packages and `SHA256SUMS` are in its `artifacts/` subdirectory. Failed-run staging is cleaned up; pre-existing generated output is never used or overwritten.
 
 ---
 
@@ -351,10 +369,29 @@ The recorder captures a multi-step user journey in the browser and replays it he
 
 ---
 
-## Setup Guides
+## End-user Documentation and Downloads
+
+The extension includes a **Setup & Troubleshooting** guide, opened from the popup. It covers backend startup, Percy token setup, manual snapshot capture, workflow recording and replay, and common issues, with screenshots. The guide is implemented in [`HelpPage.tsx`](percy-local-manager-extension/src/help/HelpPage.tsx).
+
+Use the platform-specific instructions for backend installation and operation:
 
 | Platform | Guide |
 |---|---|
-| macOS | [`Distributables/percy-mac/Instructions.md`](Distributables/percy-mac/Instructions.md) |
-| Linux | [`Distributables/percy-linux/Instruction.md`](Distributables/percy-linux/Instruction.md) |
-| Windows | [`Distributables/percy-windows/Instructions.md`](Distributables/percy-windows/Instructions.md) |
+| macOS | [`distribution/mac/Instructions.md`](distribution/mac/Instructions.md) |
+| Linux | [`distribution/linux/Instruction.md`](distribution/linux/Instruction.md) |
+| Windows | [`distribution/windows/Instructions.md`](distribution/windows/Instructions.md) |
+
+### Download packages
+
+The backend and Chrome extension are separate packages. The backend requires Node.js/npm at runtime; Go and project build tools are not required for end users.
+
+| Platform | Download |
+|---|---|
+| Linux | [percy-linux.zip](https://github.com/BrowserStackCE/Percy_chrome_ext/releases/latest/download/percy-linux.zip) |
+| macOS | [percy-mac.zip](https://github.com/BrowserStackCE/Percy_chrome_ext/releases/latest/download/percy-mac.zip) |
+| Windows | [percy-windows.zip](https://github.com/BrowserStackCE/Percy_chrome_ext/releases/latest/download/percy-windows.zip) |
+| Chrome Extension | [percy-chrome-extension.zip](https://github.com/BrowserStackCE/Percy_chrome_ext/releases/latest/download/percy-chrome-extension.zip) |
+
+### Demo videos
+
+- [Customer demo](https://zoom.us/clips/share/KXnDSKQHRuK9aJyhg6bUsQ)
